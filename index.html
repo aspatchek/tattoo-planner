@@ -98,6 +98,7 @@
   #regions .hintx{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap;padding-left:12px}
   .row .end{color:var(--dim);font-size:11px}
   .presets{display:contents}
+  @media (max-width: 1500px) and (min-width: 981px) { #pane3d .bar{gap:4px;padding:7px 8px} #pane3d .bar button{padding:5px 7px} #pane3d .bar .title{display:none} }
   .sml,.mob,#tabs,#pip,.selbar{display:none}
   #wrap2d canvas{touch-action:none}
 
@@ -160,7 +161,7 @@
 <div id="loading">Loading 3D engine…<small>(Three.js and Fabric.js load from a CDN, so an internet connection is needed)</small></div>
 <div class="app">
   <header>
-    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Arms · chest · back</small></h1>
+    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Arms · hands · chest · back</small></h1>
     <div class="sp"></div>
     <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references to the current body area (or drag them onto the page)">+ Add<span class="lgl"> images</span></button>
     <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
@@ -273,7 +274,7 @@
     <li><b>Pick a body area</b> with the tabs under the header: Left arm, Right arm, Chest &amp; stomach, or Back. Each area has its own flat skin map and its own layers. You can also click a body part in the 3D view.</li>
     <li><b>Add your references</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. They go into the area you're looking at.</li>
     <li>Each <b>skin map</b> is that area's skin peeled off and laid flat, in real centimetres. A 10 cm design on the grid is about 10 cm on the body. The 3D view shows how it wraps.</li>
-    <li><b>Arm maps</b>: inner bicep, front, outer arm and deltoid, then tricep. The left and right edges are the seam along the inner-back armpit crease. A design crossing the seam is clipped there.</li>
+    <li><b>Arm maps</b> run from the top of the shoulder to the knuckles: inner bicep, front, outer arm and deltoid, then tricep, with the forearm, wrist and back of the hand below. The left and right edges are the seam along the inner-back armpit crease and the palm side of the forearm; a design crossing the seam is clipped there. The five strips under the hand are the thumb and fingers, knuckle side up, so lettering placed across them reads along the knuckles.</li>
     <li><b>Chest &amp; stomach map</b>: the front plus both sides, so rib pieces stay whole. <b>Back map</b>: shoulder blades, spine, lower back and back of the neck. The two meet at side seams running under the arms. Shaded areas on the torso maps are hidden under the arms.</li>
     <li>Designs can't cross from one map to another. For a piece that flows from the shoulder onto the chest, put each part on its own map and line them up in 3D. <b>Move to</b> sends a design to another area.</li>
     <li><b>Body</b> settings change the 3D model. Set shape, build and the upper-arm measurement to match the person getting tattooed.</li>
@@ -291,7 +292,7 @@
   <ul>
     <li><kbd>Del</kbd>/<kbd>Backspace</kbd> delete · <kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd> duplicate · <kbd>H</kbd> flip · <kbd>[</kbd>/<kbd>]</kbd> send back / bring forward</li>
     <li>Arrow keys nudge 1 mm (<kbd>Shift</kbd> = 1 cm) · <kbd>Shift</kbd> while rotating snaps to 15°</li>
-    <li><kbd>1</kbd>–<kbd>5</kbd> camera presets for the current area</li>
+    <li><kbd>1</kbd>–<kbd>7</kbd> camera presets for the current area</li>
   </ul>
   <div style="text-align:right;margin-top:10px"><button class="primary" id="helpClose">Got it</button></div>
 </div></div>
@@ -348,7 +349,9 @@ const BODY = { armCirc: 0 };       // derived values for the current build
    h = cm below armpit level along the arm (negative = over the shoulder cap).
    UV seam at θ = 225° (inner-back armpit / tricep crease).
    ===================================================================== */
-const SEAM = 225, NI = 160, NJ = 200;
+const SEAM = 225, NI = 160, NJ_UP = 200;   // rows from the shoulder cap to the upper forearm (unchanged, so saved layouts stay put)
+const H_KNUCK = 56, EXT_ROWS = 84, NJ = NJ_UP + EXT_ROWS;   // extra rows: forearm → wrist → back of hand to the knuckles
+const WRIST_H = 46.5;
 const PHI_MAX = 80 * D2R;  // how far the deltoid cap wraps over the top of the shoulder
 const GAP = 2.4;           // pivot distance medial to the armpit skin
 const R_REF = 12.2;        // nominal radius used to convert cap angle to h
@@ -356,16 +359,18 @@ const H_END = 35;          // forearm cut, cm below armpit
 const ELBOW_H = 21.5;
 const BEND = 18 * D2R;     // relaxed elbow flexion
 const ABDUCT = 7 * D2R;    // arm hangs slightly away from the body
-const RX_KEYS = [[-18,4.0],[-14,4.3],[-8,4.6],[0,4.6],[8,4.45],[15,4.2],[21,4.25],[25,4.35],[30,4.05],[35,3.75]];
-const RZ_KEYS = [[-18,4.1],[-14,4.7],[-8,5.2],[0,4.8],[8,4.5],[15,4.05],[21,3.75],[25,3.95],[30,3.6],[35,3.3]];
-const AP = { m: 1, g: 1, len: 1 };   // muscle definition, girth scale, length scale (set from the Body sliders)
+const RX_KEYS = [[-18,4.0],[-14,4.3],[-8,4.6],[0,4.6],[8,4.45],[15,4.2],[21,4.25],[25,4.35],[30,4.05],[35,3.75],[40,3.05],[44,2.35],[46.5,2.05],[48.5,1.95],[51,1.72],[53.5,1.62],[56,1.56]];
+const RZ_KEYS = [[-18,4.1],[-14,4.7],[-8,5.2],[0,4.8],[8,4.5],[15,4.05],[21,3.75],[25,3.95],[30,3.6],[35,3.3],[40,3.05],[44,2.9],[46.5,3.1],[48.5,3.55],[51,4.05],[53.5,4.3],[56,4.2]];
+const AP = { m: 1, g: 1, len: 1, hs: 1, hl: 1 };   // muscle definition, girth, length, hand girth, finger length (set from the Body sliders)
 const deltBottom = th => 1.5 + 8.5 * vm(th, 0, 2.4);
 
 function armRadius(th, h) {
-  const m = AP.m, fm = 0.5 + 0.5 * m;
-  const rx = keyInterp(RX_KEYS, h), rz = keyInterp(RZ_KEYS, h);
+  const m = AP.m, fm = 0.5 + 0.5 * m, kt = smooth(54.4, 56, h);   // kt: round the knuckle edge into the fingers
+  const rx = keyInterp(RX_KEYS, h) * (1 - 0.42 * kt), rz = keyInterp(RZ_KEYS, h) * (1 - 0.1 * kt);
   const c = Math.cos(th * D2R), s = Math.sin(th * D2R);
-  let r = 1 / Math.sqrt((c * c) / (rx * rx) + (s * s) / (rz * rz));
+  let r;
+  if (h < 43) r = 1 / Math.sqrt((c * c) / (rx * rx) + (s * s) / (rz * rz));
+  else { const n = 2 + 1.4 * smooth(44, 50, h); r = Math.pow(Math.pow(Math.abs(c / rx), n) + Math.pow(Math.abs(s / rz), n), -1 / n); }   // boxier palm
   const hb = deltBottom(th);
   r += m * 1.85 * vm(th, 0, 1.05) * smooth(-16, -7.5, h) * (1 - smooth(hb - 9, hb, h));     // deltoid
   r += m * 0.95 * vm(th, 98, 2.6) * smooth(-1, 6.5, h) * (1 - smooth(12, 19.5, h));         // biceps
@@ -378,12 +383,17 @@ function armRadius(th, h) {
   r += fm * 0.9 * vm(th, 52, 3) * fa;                                                         // brachioradialis
   r += fm * 0.55 * vm(th, 138, 2.4) * smooth(20, 24, h) * (1 - smooth(27, 37, h));           // flexors
   r += fm * 0.35 * vm(th, 318, 2.4) * smooth(20, 24, h) * (1 - smooth(27, 37, h));           // extensors
-  return r * AP.g;
+  r += 0.3 * vm(th, 300, 8) * gauss(h, 45.3, 1.0);                                            // wrist bone (ulna)
+  r += 0.7 * vm(th, 140, 5) * gauss(h, 49.6, 2.0);                                            // thumb pad
+  r += 0.35 * vm(th, 222, 6) * gauss(h, 50.5, 2.4);                                           // outer palm pad
+  r += 0.22 * vm(th, 0, 4) * gauss(h, 55.2, 1.1);                                             // knuckle ridge
+  return r * lerp(AP.g, AP.hs, smooth(36, 46, h));
 }
 const thetaOf = i => SEAM - 360 * i / NI;   // u increases left→right as seen from outside the arm
 const L_CAP = R_REF * PHI_MAX, TF = L_CAP / (L_CAP + H_END);
 function rowParams(j) {
-  const t = j / NJ;
+  if (j > NJ_UP) return { phi: 0, h: H_END + (H_KNUCK - H_END) * (j - NJ_UP) / EXT_ROWS };
+  const t = j / NJ_UP;
   if (t < TF) { const phi = PHI_MAX * (1 - t / TF); return { phi, h: -R_REF * phi }; }
   return { phi: 0, h: H_END * (t - TF) / (1 - TF) };
 }
@@ -392,7 +402,7 @@ const centerCache = [];
 function buildCenterline(x0) {
   centerCache.length = 0;
   const step = 0.05; let y = 0, z = 0;
-  for (let h = 0; h <= H_END + 0.06; h += step) {
+  for (let h = 0; h <= H_KNUCK + 0.06; h += step) {
     centerCache.push({ h, x: x0, y, z, g: -BEND * smooth(ELBOW_H - 3, ELBOW_H + 3, h) });
     const g = -BEND * smooth(ELBOW_H - 3, ELBOW_H + 3, h + step / 2);
     y += -Math.cos(g) * step * AP.len; z += -Math.sin(g) * step * AP.len;
@@ -438,6 +448,59 @@ function buildArmGrid() {
   }
   return { P, rowH, rings };
 }
+/* ---- hand: four fingers + thumb as curled tubes, each with its own little map strip ---- */
+const NCF = 24, NRF = 44;
+const FINGERS = [   // across-palm offset (cm, + = thumb side), base shift, splay°, phalanx lengths, base radius, curl° at the 3 joints
+  { name: 'THUMB', thumb: true, seg: [2.6, 3.1, 2.6], r: 1.06, curl: [8, 14, 18] },
+  { name: 'INDEX', z: 2.85, dz: -0.1, splay: 5, seg: [4.3, 2.5, 1.9], r: 0.97, curl: [10, 24, 13] },
+  { name: 'MIDDLE', z: 0.95, dz: 0.25, splay: 0, seg: [4.7, 2.9, 2.0], r: 1.0, curl: [11, 27, 14] },
+  { name: 'RING', z: -0.95, dz: 0.05, splay: -4, seg: [4.4, 2.8, 1.9], r: 0.94, curl: [12, 29, 15] },
+  { name: 'PINKY', z: -2.8, dz: -0.55, splay: -9, seg: [3.5, 2.0, 1.8], r: 0.81, curl: [14, 31, 16] },
+];
+function fingerTube(base, D0, L0, f) {
+  const seg = f.seg.map(x => x * AP.hl), Lt = seg[0] + seg[1] + seg[2], r0 = f.r * AP.hs;
+  const jnt = [0.35, seg[0], seg[0] + seg[1]], ang = (s) => jnt.reduce((a, j, k) => a + f.curl[k] * D2R * smooth(j - 0.45, j + 0.45, s), 0);
+  const A = new THREE.Vector3().crossVectors(D0, L0).normalize();
+  // integrate the curled centreline
+  const STEP = 0.02, path = []; const p = base.clone();
+  for (let s = 0; s <= Lt + 1e-6; s += STEP) {
+    const a = ang(s), D = D0.clone().multiplyScalar(Math.cos(a)).addScaledVector(L0, -Math.sin(a));
+    path.push({ s, p: p.clone(), D, L: L0.clone().multiplyScalar(Math.cos(a)).addScaledVector(D0, Math.sin(a)) });
+    p.addScaledVector(D, STEP);
+  }
+  const at = (s) => path[Math.min(path.length - 1, Math.round(s / STEP))];
+  const P = new Float32Array((NCF + 1) * (NRF + 1) * 3), rt = 0.85 * r0;
+  for (let j = 0; j <= NRF; j++) {
+    const s = Lt * j / NRF, q = at(s);
+    let r = r0 * (1 - 0.18 * s / Lt) * (1 + 0.07 * gauss(s, seg[0], 0.5) + 0.05 * gauss(s, seg[0] + seg[1], 0.45));
+    if (s > Lt - rt) r *= Math.sqrt(Math.max(0.0004, 1 - ((s - (Lt - rt)) / rt) ** 2));
+    for (let i = 0; i <= NCF; i++) {
+      const th = (180 - 360 * i / NCF) * D2R, c = Math.cos(th), sn = Math.sin(th), k = (j * (NCF + 1) + i) * 3;   // seam on the palm side
+      P[k] = q.p.x + r * (0.88 * c * q.L.x + sn * A.x); P[k + 1] = q.p.y + r * (0.88 * c * q.L.y + sn * A.y); P[k + 2] = q.p.z + r * (0.88 * c * q.L.z + sn * A.z);
+    }
+  }
+  const N = gridNormals(P, NCF, NRF, true), tip = path[path.length - 1].D;
+  for (let i = 0; i <= NCF; i++) { const k = (NRF * (NCF + 1) + i) * 3; N[k] = tip.x; N[k + 1] = tip.y; N[k + 2] = tip.z; }
+  const { U, V } = unwrapGrid(P, NCF, NRF, NCF / 2, 0);
+  return { name: f.name, P, N, U, V };
+}
+function buildHand(arm) {
+  const rg = arm.rings, end = rg[NJ], D = end.c.clone().sub(rg[NJ - 3].c).normalize();
+  const L = end.L.clone().addScaledVector(D, -end.L.dot(D)).normalize(), A = new THREE.Vector3().crossVectors(D, L).normalize();
+  return FINGERS.map(f => {
+    if (f.thumb) {
+      let jt = NJ_UP; while (jt < NJ && rg[jt].h < 47.6) jt++;
+      const t = rg[jt], rz = armRadius(90, t.h), rx = armRadius(180, t.h);
+      const base = t.c.clone().addScaledVector(t.A, rz * 0.55).addScaledVector(t.L, -rx * 0.35);
+      const Dt = D.clone().multiplyScalar(0.88).addScaledVector(A, 0.36).addScaledVector(L, -0.2).normalize();
+      const Lt = L.clone().multiplyScalar(0.8).addScaledVector(A, 0.5); Lt.addScaledVector(Dt, -Lt.dot(Dt)).normalize();
+      return fingerTube(base, Dt, Lt, f);
+    }
+    const sp = f.splay * D2R, Df = D.clone().multiplyScalar(Math.cos(sp)).addScaledVector(A, Math.sin(sp)).normalize();
+    const base = end.c.clone().addScaledVector(A, f.z * AP.hs).addScaledVector(D, -1.1 + f.dz * AP.hl).addScaledVector(L, 0.05);
+    return fingerTube(base, Df, L.clone(), f);
+  });
+}
 function gridNormals(P, NC, NR, wrap) {   // outward normals of a (NC+1)×(NR+1) grid; wrap = columns form a closed ring
   const N = new Float32Array(P.length);
   const at = (i, j) => { if (wrap) i = ((i % NC) + NC) % NC; else i = clamp(i, 0, NC); j = clamp(j, 0, NR); const k = (j * (NC + 1) + i) * 3; return [P[k], P[k + 1], P[k + 2]]; };
@@ -474,18 +537,18 @@ function unwrapGrid(P, NC, NR, ic, jRef) {
    ψ (deg) around the body: 0 front centre · 90 person's left side · 180 spine · 270/−90 right side.
    Two maps: FRONT spans ψ −115…115 (chest, stomach and both rib sides), BACK spans ψ 115…245.
    ===================================================================== */
-const NTJ = 180, TOR_TOP = 19, TOR_BOT = -44, PSI_STEP = 2.5;
+const NTJ = 197, TOR_TOP = 19, TOR_BOT = 19 - 0.35 * 197, PSI_STEP = 2.5;   // neck to hips, rows every 0.35 cm
 const PANELS = { front: { psi0: -115, psi1: 115, center: 0 }, back: { psi0: 115, psi1: 245, center: 180 } };
 const T_REF_Y = -10;
 // y, half-width, half-depth, superellipse exponent, z-centre   (masculine / feminine bases)
 const TORSO_M = [
-  [-44, 13.6, 9.7, 2.3, 0.4], [-36, 13.2, 9.5, 2.3, 0.2], [-28, 13.3, 9.8, 2.35, 0], [-20, 14.0, 10.0, 2.4, 0],
+  [-50, 15.6, 10.2, 2.4, -0.5], [-47, 14.6, 9.9, 2.35, 0], [-44, 13.6, 9.7, 2.3, 0.4], [-36, 13.2, 9.5, 2.3, 0.2], [-28, 13.3, 9.8, 2.35, 0], [-20, 14.0, 10.0, 2.4, 0],
   [-14, 14.7, 10.0, 2.4, 0], [-6, 15.1, 10.1, 2.5, -0.2], [0, 15.4, 10.0, 2.6, -0.4], [4, 15.9, 9.7, 2.6, -0.7],
   [8, 15.7, 9.0, 2.5, -1.0], [10.5, 14.8, 7.9, 2.4, -1.2], [11.5, 13.6, 7.2, 2.35, -1.3], [12.5, 11.6, 6.6, 2.3, -1.4],
   [13.5, 9.2, 6.1, 2.2, -1.4], [14.3, 7.4, 5.8, 2.1, -1.3], [15.2, 6.4, 5.6, 2.0, -1.2], [17, 6.0, 5.5, 2.0, -1.0], [19, 5.9, 5.4, 2.0, -0.8],
 ];
 const TORSO_F = [
-  [-44, 16.0, 10.4, 2.3, -0.7], [-38, 14.9, 9.8, 2.3, -0.4], [-30, 12.9, 8.9, 2.3, 0], [-22, 12.9, 8.9, 2.35, 0],
+  [-50, 18.0, 11.0, 2.4, -1.4], [-47, 17.2, 10.8, 2.35, -1.1], [-44, 16.0, 10.4, 2.3, -0.7], [-38, 14.9, 9.8, 2.3, -0.4], [-30, 12.9, 8.9, 2.3, 0], [-22, 12.9, 8.9, 2.35, 0],
   [-14, 13.5, 9.0, 2.4, 0], [-6, 13.9, 9.2, 2.5, -0.2], [0, 14.1, 9.1, 2.6, -0.4], [4, 14.5, 8.8, 2.6, -0.6],
   [8, 14.3, 8.2, 2.5, -0.9], [10.5, 13.5, 7.2, 2.4, -1.1], [11.5, 12.4, 6.6, 2.35, -1.2], [12.5, 10.6, 6.1, 2.3, -1.3],
   [13.5, 8.5, 5.6, 2.2, -1.3], [14.3, 6.8, 5.3, 2.1, -1.2], [15.2, 5.8, 5.0, 2.0, -1.1], [17, 5.4, 4.9, 2.0, -0.9], [19, 5.3, 4.8, 2.0, -0.7],
@@ -508,7 +571,8 @@ function torsoBump(psi, y) {
   for (const s of [-1, 1]) {
     const pb = -15.5 + 7 * smooth(30, 80, s * psi);                                                    // pec lower edge rises toward the armpit
     d += 1.25 * mT * mc * vm(psi, s * 32, 5.5) * smooth(pb - 3.5, pb + 1.5, y) * (1 - smooth(2, 9, y));  // pectorals
-    d += 4.0 * f * vm(psi, s * 31, 9) * gaussA(y, -13, 6.5, 4.2);                                         // breasts
+    d += 4.0 * f * vm(psi, s * 29, 9) * gaussA(y, -9.5, 6.2, 4.0);                                        // breasts
+    d += (0.5 + 0.9 * f) * vm(psi, 180 - s * 38, 7) * smooth(-43, -50, y);                                // top of the glutes
     d += 1.0 * mT * mc * vm(psi, s * 125, 6) * gauss(y, -9, 7);                                           // lats
     d += (0.9 * mT * mc + 0.45 * f) * vm(psi, 180 - s * 32, 9) * smooth(-15, -8, y) * (1 - smooth(1, 8, y)); // shoulder blades
     d += 0.45 * vm(psi, 180 - s * 13, 40) * gauss(y, -31, 9);                                              // erector ridges
@@ -537,9 +601,9 @@ const tRowY = j => TOR_TOP + (TOR_BOT - TOR_TOP) * j / NTJ;
    reference row. (Left-arm anchor kept compatible with v1 layouts.)
    ===================================================================== */
 const FRAME = {
-  arm: { DW: 2320, DH: 2720, AX: 1090, AY: 1500 },
-  front: { DW: 2720, DH: 3000, AX: 1360, AY: 1500 },
-  back: { DW: 1700, DH: 3000, AX: 850, AY: 1500 },
+  arm: { DW: 2320, DH: 4080, AX: 1090, AY: 1500 },
+  front: { DW: 2720, DH: 3220, AX: 1360, AY: 1500 },
+  back: { DW: 1760, DH: 3220, AX: 850, AY: 1500 },
 };
 const V1_ANCHOR = { x: 743.596, y: 1132.060 };   // where (θ=45°, h=8) sat in the v1 single-arm map
 
@@ -547,8 +611,8 @@ const V1_ANCHOR = { x: 743.596, y: 1132.060 };   // where (θ=45°, h=8) sat in 
    Regions (one map + one texture each)
    ===================================================================== */
 const REG = {
-  leftArm: { key: 'leftArm', label: 'Left arm', kind: 'arm', side: 1, part: 'leftArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.45 : 0.75 },
-  rightArm: { key: 'rightArm', label: 'Right arm', kind: 'arm', side: -1, part: 'rightArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.45 : 0.75 },
+  leftArm: { key: 'leftArm', label: 'Left arm', kind: 'arm', side: 1, part: 'leftArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.42 : 0.68 },
+  rightArm: { key: 'rightArm', label: 'Right arm', kind: 'arm', side: -1, part: 'rightArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.42 : 0.68 },
   front: { key: 'front', label: 'Chest & stomach', kind: 'torso', panel: 'front', part: 'torso', frame: FRAME.front, texScale: SMALL_DEVICE ? 0.33 : 0.6 },
   back: { key: 'back', label: 'Back', kind: 'torso', panel: 'back', part: 'torso', frame: FRAME.back, texScale: SMALL_DEVICE ? 0.33 : 0.6 },
 };
@@ -567,8 +631,9 @@ function bilinearMap(R, fi, fj) {   // fractional column/row → design px
   const bl = (A) => lerp(lerp(A[k(i0, j0)], A[k(i0 + 1, j0)], a), lerp(A[k(i0, j0 + 1)], A[k(i0 + 1, j0 + 1)], a), b);
   return { x: bl(R.X), y: bl(R.Y) };
 }
-function gridOutline(R) {
-  const pts = [], k = (i, j) => j * (R.NC + 1) + i, X = R.X, Y = R.Y, NC = R.NC, NR = R.NR;
+function gridOutline(R) { return gridOutlineOf(R.X, R.Y, R.NC, R.NR); }
+function gridOutlineOf(X, Y, NC, NR) {
+  const pts = [], k = (i, j) => j * (NC + 1) + i;
   for (let i = 0; i <= NC; i++) pts.push([X[k(i, 0)], Y[k(i, 0)]]);
   for (let j = 1; j <= NR; j++) pts.push([X[k(NC, j)], Y[k(NC, j)]]);
   for (let i = NC - 1; i >= 0; i--) pts.push([X[k(i, NR)], Y[k(i, NR)]]);
@@ -585,9 +650,11 @@ function zonePoly(map, z) {   // region in (a, b) param space → polygon (desig
   return pts;
 }
 function finishRegion(R, zoneDefs, guideDefs) {
-  R.outline = gridOutline(R); R.outlinePath = toPath(R.outline);
+  R.outline = gridOutline(R);
+  R.outlines = [R.outline, ...(R.fingers || []).map(f => gridOutlineOf(f.X, f.Y, NCF, NRF))];
+  R.outlinePath = new Path2D(); for (const o of R.outlines) R.outlinePath.addPath(toPath(o));
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const [x, y] of R.outline) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  for (const o of R.outlines) for (const [x, y] of o) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   R.bbox = { x0, y0, x1, y1 };
   R.zones = zoneDefs.map(z => {
     const poly = zonePoly(R.map, z), aMid = (z.a[0] + z.a[1]) / 2;
@@ -604,12 +671,18 @@ const ARM_ZONES = [
   { name: 'Inner Bicep', color: '#c39bff', a: [222, 132], top: () => 0.5, bot: () => 17 },
   { name: 'Outer Upper Arm / Tricep', color: '#5cc2ff', a: [58, -128], top: th => Math.max(deltBottom(th), 1.5), bot: () => 17.5 },
   { name: 'Elbow Crease', color: '#ffd54a', a: [140, 40], top: () => 17.5, bot: () => 25 },
+  { name: 'Inner Forearm', color: '#c39bff', a: [222, 128], top: () => 25, bot: () => 43.5 },
+  { name: 'Outer Forearm', color: '#5cc2ff', a: [128, -128], top: () => 25, bot: () => 43.5 },
+  { name: 'Inner Wrist', color: '#ffd54a', a: [222, 128], top: () => 43.5, bot: () => 48 },
+  { name: 'Back of Hand', color: '#ff8a5b', a: [62, -62], top: () => 48, bot: () => 55.6 },
 ];
 function armGuides() {
-  const line = (th) => { const pts = []; for (let h = -14; h <= H_END; h += 0.5) pts.push([th, h]); return pts; };
-  const g = [[180, 'INNER MIDLINE'], [90, 'FRONT MIDLINE'], [0, 'OUTER MIDLINE'], [270, 'BACK MIDLINE']].map(([th, label]) => ({ pts: line(th), label, at: [th, H_END - 0.9] }));
-  const elbow = []; for (let th = SEAM; th >= SEAM - 360; th -= 2) elbow.push([th, ELBOW_H]);
-  g.push({ pts: elbow, label: 'ELBOW LINE', at: [SEAM - 18, ELBOW_H - 0.7], align: 'left' });
+  const line = (th) => { const pts = []; for (let h = -14; h <= H_KNUCK; h += 0.5) pts.push([th, h]); return pts; };
+  const g = [[180, 'PALM / INNER MIDLINE'], [90, 'THUMB SIDE / FRONT'], [0, 'OUTER MIDLINE'], [270, 'BACK MIDLINE']].map(([th, label]) => ({ pts: line(th), label, at: [th, H_KNUCK - 1.2] }));
+  for (const [hh, label] of [[ELBOW_H, 'ELBOW LINE'], [WRIST_H, 'WRIST LINE']]) {
+    const ln = []; for (let th = SEAM; th >= SEAM - 360; th -= 2) ln.push([th, hh]);
+    g.push({ pts: ln, label, at: [SEAM - 18, hh - 0.7], align: 'left' });
+  }
   g.push({ pts: [], label: '▲ top of shoulder (acromion)', at: [0, -15.5] });
   return g;
 }
@@ -621,6 +694,25 @@ function applyArmRegion(R, arm, uv, mirror) {
   R.P = new Float32Array(arm.P); R.N = new Float32Array(arm.N);
   if (mirror) for (let k = 0; k < n; k++) { R.P[k * 3] = 2 * TP.xmid - R.P[k * 3]; R.N[k * 3] = -R.N[k * 3]; }
   R.flip = mirror;
+  // finger strips: laid out under the hand, thumb → pinky (as seen on the back of the left hand)
+  let yBot = -Infinity; for (let k = 0; k < n; k++) yBot = Math.max(yBot, uv.V[k] * PX_PER_CM + F.AY);
+  const dorsal = (() => { const k = NJ * (NI + 1) + Math.round(((SEAM - 0) / 360) * NI); return uv.U[k] * PX_PER_CM + F.AX; })();
+  const widths = arm.fingers.map(f => { let a = Infinity, b = -Infinity; for (const u of f.U) { a = Math.min(a, u); b = Math.max(b, u); } return { a: a * PX_PER_CM, b: b * PX_PER_CM }; });
+  const gap = 0.9 * PX_PER_CM, fourW = widths.slice(1).reduce((t, w) => t + (w.b - w.a), 0) + 3 * gap;
+  let cursor = dorsal - fourW / 2; const centres = [];
+  for (let q = 1; q < widths.length; q++) { centres[q] = cursor - widths[q].a; cursor += widths[q].b - widths[q].a + gap; }
+  centres[0] = dorsal - fourW / 2 - 1.6 * PX_PER_CM - widths[0].b;
+  const top = yBot + 1.4 * PX_PER_CM;
+  R.marks = [];
+  R.fingers = arm.fingers.map((f, q) => {
+    const m = (NCF + 1) * (NRF + 1), X = new Float32Array(m), Y = new Float32Array(m), P = new Float32Array(f.P), N = new Float32Array(f.N);
+    for (let k = 0; k < m; k++) { const x = f.U[k] * PX_PER_CM + centres[q]; X[k] = mirror ? F.DW - x : x; Y[k] = f.V[k] * PX_PER_CM + top + (q === 0 ? -0.8 * PX_PER_CM : 0); }
+    if (mirror) for (let k = 0; k < m; k++) { P[k * 3] = 2 * TP.xmid - P[k * 3]; N[k * 3] = -N[k * 3]; }
+    let yb = -Infinity, xs = 0; for (let k = 0; k < m; k++) yb = Math.max(yb, Y[k]); xs = mirror ? F.DW - centres[q] : centres[q];
+    R.marks.push({ x: xs, y: yb + 30, text: f.name });
+    return { P, N, X, Y };
+  });
+  R.marks.push({ x: mirror ? F.DW - (centres[1] + centres[4]) / 2 : (centres[1] + centres[4]) / 2, y: top - 26, text: 'FINGERS · knuckle side up · seam on the palm side' });
   R.map = (th, h) => {
     let fi = ((SEAM - th) / 360) * NI; fi = ((fi % NI) + NI) % NI;
     if (Math.abs(fi) < 1e-9 && th < SEAM - 180) fi = NI;   // right-hand seam edge
@@ -641,15 +733,17 @@ const FRONT_ZONES = [
   { name: 'Sternum', color: '#ffd54a', a: [-6, 6], top: () => 6, bot: () => -22, lab: [0, -19] },
   { name: 'Left chest', color: '#ff8a5b', a: [7, 72], top: () => 9, bot: () => -17 },
   { name: 'Left ribs', color: '#5cc2ff', a: [74, 112], top: () => -4, bot: () => -32 },
-  { name: 'Stomach', color: '#7bd88f', a: [-58, 58], top: () => -23, bot: () => -42, lab: [0, -36] },
+  { name: 'Stomach', color: '#7bd88f', a: [-55, 55], top: () => -23, bot: () => -46, lab: [0, -38] },
+  { name: 'Right hip', color: '#c39bff', a: [-112, -57], top: () => -36, bot: () => -49.5 },
+  { name: 'Left hip', color: '#c39bff', a: [57, 112], top: () => -36, bot: () => -49.5 },
 ];
 const BACK_ZONES = [
   { name: 'Left shoulder blade', color: '#ff8a5b', a: [118, 172], top: () => 9, bot: () => -16 },
   { name: 'Right shoulder blade', color: '#ff8a5b', a: [188, 242], top: () => 9, bot: () => -16 },
   { name: 'Back of neck', color: '#ffd54a', a: [152, 208], top: () => 19, bot: () => 13, lab: [180, 16.5] },
-  { name: 'Spine', color: '#c39bff', a: [173, 187], top: () => 12, bot: () => -42, lab: [180, 2] },
+  { name: 'Spine', color: '#c39bff', a: [173, 187], top: () => 12, bot: () => -46, lab: [180, 2] },
   { name: 'Mid back', color: '#5cc2ff', a: [122, 238], top: () => -16.5, bot: () => -29.5, lab: [150, -23] },
-  { name: 'Lower back', color: '#7bd88f', a: [128, 232], top: () => -30, bot: () => -42, lab: [210, -36] },
+  { name: 'Lower back', color: '#7bd88f', a: [128, 232], top: () => -30, bot: () => -49.5, lab: [210, -38] },
 ];
 function torsoGuides(panel) {
   const vline = (psi) => { const pts = []; for (let y = TOR_TOP; y >= TOR_BOT; y -= 0.5) pts.push([psi, y]); return pts; };
@@ -738,7 +832,7 @@ function applyTorsoRegion(R, arm) {
 function muscleScale(B) { const b = B.build; return (b < 0.5 ? lerp(0.45, 1, b / 0.5) : lerp(1, 1.45, (b - 0.5) / 0.5)) * lerp(1, 0.55, B.shape); }
 function buildBody() {
   const B = state.body;
-  AP.m = muscleScale(B); AP.len = lerp(1, 0.94, B.shape); AP.g = 1;
+  AP.m = muscleScale(B); AP.len = lerp(1, 0.94, B.shape); AP.g = 1; AP.hs = lerp(1, 0.9, B.shape); AP.hl = AP.len * lerp(1, 0.96, B.shape);
   const C1 = refCircumference();
   AP.g = B.armCirc > 0 ? clamp(B.armCirc, 20, 46) / C1 : 1;
   BODY.armCirc = C1 * AP.g;
@@ -746,6 +840,7 @@ function buildBody() {
   TP.xmid = 2.2 - torsoShape(0)[0];
   const arm = buildArmGrid();
   arm.N = gridNormals(arm.P, NI, NJ, true);
+  arm.fingers = buildHand(arm);
   let jRef = 0; while (rowParams(jRef).h < 8) jRef++;
   const uv = unwrapGrid(arm.P, NI, NJ, NI / 2, jRef);
   applyArmRegion(REG.leftArm, arm, uv, false);
@@ -847,6 +942,7 @@ function drawOverlay(ctx, R, mode) {
     ctx.beginPath(); ctx.lineWidth = lw * 0.8; ctx.strokeStyle = screen ? 'rgba(255,255,255,0.55)' : 'rgba(30,30,30,0.7)'; ctx.stroke(R.outlinePath);
     ctx.font = '600 22px system-ui, sans-serif'; ctx.fillStyle = screen ? 'rgba(255,200,140,0.85)' : 'rgba(120,70,20,0.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const s of R.seams) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillText(s.text, 0, 0); ctx.restore(); }
+    if (R.marks) { ctx.font = '700 24px system-ui, sans-serif'; ctx.fillStyle = screen ? 'rgba(255,255,255,0.62)' : 'rgba(40,40,40,0.8)'; for (const m of R.marks) ctx.fillText(m.text, m.x, m.y); }
   }
   ctx.restore();
 }
@@ -1290,23 +1386,24 @@ for (const R of Object.values(REG)) {
   R.mesh = new THREE.Mesh(new THREE.BufferGeometry(), R.mat); R.mesh.userData.region = R.key;
 }
 const PARTS = {
-  leftArm: { regions: [REG.leftArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
-  rightArm: { regions: [REG.rightArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
-  torso: { regions: [REG.front, REG.back], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  leftArm: { regions: [REG.leftArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  rightArm: { regions: [REG.rightArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  torso: { regions: [REG.front, REG.back], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
 };
 const bodyGroup = new THREE.Group(); scene.add(bodyGroup);
 for (const R of Object.values(REG)) bodyGroup.add(R.mesh);
-function setCapColours() { for (const p of Object.values(PARTS)) p.capMat.color.set(state.skin).multiplyScalar(0.86); }
+function setCapColours() { for (const p of Object.values(PARTS)) { p.capMat.color.set(state.skin).multiplyScalar(0.86); p.skinMat.color.set(state.skin); } }
 
-function gridGeometry(R) {
-  const NC = R.NC, NR = R.NR, n = (NC + 1) * (NR + 1), uv = new Float32Array(n * 2), idx = [];
-  for (let k = 0; k < n; k++) { uv[k * 2] = R.X[k] / R.DW; uv[k * 2 + 1] = 1 - R.Y[k] / R.DH; }
+function gridGeometry(R) { return gridGeometryOf(R.P, R.N, R.X, R.Y, R.NC, R.NR, R); }
+function gridGeometryOf(P, N, X, Y, NC, NR, R) {
+  const n = (NC + 1) * (NR + 1), uv = new Float32Array(n * 2), idx = [];
+  for (let k = 0; k < n; k++) { uv[k * 2] = X[k] / R.DW; uv[k * 2 + 1] = 1 - Y[k] / R.DH; }
   for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
     const a = j * (NC + 1) + i, b = a + 1, c = a + (NC + 1), d = c + 1;
     R.flip ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(R.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(R.N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   g.setIndex(idx); g.computeBoundingBox(); g.computeBoundingSphere();
   return g;
 }
@@ -1335,10 +1432,14 @@ function torsoCap(j, up) {   // flat cap over a full torso ring (neck top / bott
   return g;
 }
 function rebuildMeshes() {
-  for (const R of Object.values(REG)) { R.mesh.geometry.dispose(); R.mesh.geometry = gridGeometry(R); }
+  for (const R of Object.values(REG)) {
+    R.mesh.geometry.dispose(); R.mesh.geometry = gridGeometry(R);
+    for (const m of R.fingerMeshes || []) { bodyGroup.remove(m); m.geometry.dispose(); }
+    R.fingerMeshes = (R.fingers || []).map(f => { const m = new THREE.Mesh(gridGeometryOf(f.P, f.N, f.X, f.Y, NCF, NRF, R), R.mat); m.userData.region = R.key; bodyGroup.add(m); return m; });
+  }
   for (const p of Object.values(PARTS)) { for (const c of p.caps) { bodyGroup.remove(c); c.geometry.dispose(); } p.caps = []; }
   const addCap = (part, g) => { const m = new THREE.Mesh(g, PARTS[part].capMat); bodyGroup.add(m); PARTS[part].caps.push(m); };
-  for (const key of ['leftArm', 'rightArm']) { const R = REG[key]; addCap(key, armCap(R, 0, 4, 0.1, true)); addCap(key, armCap(R, NJ, NJ - 4, 0.3, false)); }
+  for (const key of ['leftArm', 'rightArm']) { const R = REG[key]; addCap(key, armCap(R, 0, 4, 0.1, true)); const hc = new THREE.Mesh(armCap(R, NJ, NJ - 4, 0.32, false), PARTS[key].skinMat); bodyGroup.add(hc); PARTS[key].caps.push(hc); }
   addCap('torso', torsoCap(0, true)); addCap('torso', torsoCap(NTJ, false));
   // centre the body in the scene; work out camera targets per area
   const box = new THREE.Box3();
@@ -1347,11 +1448,14 @@ function rebuildMeshes() {
   bodyGroup.updateMatrixWorld(true);
   for (const R of Object.values(REG)) {
     const b = (R.kind === 'torso' ? REG.front.mesh.geometry.boundingBox.clone().union(REG.back.mesh.geometry.boundingBox) : R.mesh.geometry.boundingBox.clone()).applyMatrix4(bodyGroup.matrixWorld);
+    for (const f of R.fingerMeshes || []) b.union(f.geometry.boundingBox.clone().applyMatrix4(bodyGroup.matrixWorld));
     R.target = b.getCenter(new THREE.Vector3()); R.size = b.getSize(new THREE.Vector3());
   }
-  for (const R of [REG.leftArm, REG.rightArm]) {   // top-down target: over the deltoid cap
+  for (const R of [REG.leftArm, REG.rightArm]) {   // focus points: over the deltoid cap, mid forearm, back of hand
     let fi = Math.round((((SEAM - 0) / 360) * NI % NI + NI) % NI), j = 0; while (j < NJ && R.rowH[j] < -8) j++;
     const k = (j * (NI + 1) + fi) * 3; R.shoulder = new THREE.Vector3(R.P[k], R.P[k + 1], R.P[k + 2]).applyMatrix4(bodyGroup.matrixWorld);
+    const ringC = (h) => { let jj = 0; while (jj < NJ && R.rowH[jj] < h) jj++; const c = new THREE.Vector3(); for (let i = 0; i < NI; i++) { const q = (jj * (NI + 1) + i) * 3; c.x += R.P[q] / NI; c.y += R.P[q + 1] / NI; c.z += R.P[q + 2] / NI; } return c.applyMatrix4(bodyGroup.matrixWorld); };
+    R.forearm = ringC(36); R.hand = ringC(53).lerp(ringC(56), 0.0); R.hand.add(ringC(56).sub(ringC(46.5)).multiplyScalar(0.35));
   }
   needsRender = true;
 }
@@ -1363,9 +1467,11 @@ function presetsFor(R) {
     return [
       { key: 'front', label: 'Front', dir: [0.02 * s, 0.06, 1], exp: true },
       { key: 'outer', label: 'Outer', dir: [1 * s, 0.06, 0.1], exp: true, def: true },
-      { key: 'inner', label: 'Inner bicep', dir: [-0.86 * s, -0.2, 0.5], dy: -2, exp: true },
+      { key: 'inner', label: 'Inner', dir: [-0.86 * s, -0.2, 0.5], dy: -2, exp: true },
       { key: 'rear', label: 'Rear', dir: [0.05 * s, 0.06, -1], exp: true },
-      { key: 'top', label: 'Top-down', dir: [0.45 * s, 1, 0.25], top: true, dist: 0.78 },
+      { key: 'top', label: 'Top', dir: [0.45 * s, 1, 0.25], focus: 'shoulder', span: 48 },
+      { key: 'forearm', label: 'Forearm', dir: [-0.8 * s, 0.05, 0.6], focus: 'forearm', span: 38, exp: true },
+      { key: 'hand', label: 'Hand', dir: [1 * s, 0.12, 0.28], focus: 'hand', span: 25, exp: true },
     ];
   }
   const z = R.panel === 'front' ? 1 : -1;
@@ -1378,15 +1484,16 @@ function presetsFor(R) {
   ];
 }
 function presetView(R, p, cam) {
-  const target = (p.top ? R.shoulder.clone().add(new THREE.Vector3(-R.side, 0, 0)) : R.target.clone()).add(new THREE.Vector3(0, p.dy || 0, 0));
+  const focus = p.focus === 'shoulder' ? R.shoulder.clone().add(new THREE.Vector3(-R.side, 0, 0)) : p.focus ? R[p.focus].clone() : R.target.clone();
+  const target = focus.add(new THREE.Vector3(0, p.dy || 0, 0));
   const dir = new THREE.Vector3(...p.dir).normalize();
   return { target, pos: target.clone().add(dir.multiplyScalar(fitDist(cam, R, p, dir))) };
 }
 function fitDist(cam, R, p, dir) {
   const arm = R.kind === 'arm';
-  const h = R.size.y * (arm ? 1.12 : 1.1), w = arm ? 26 : (Math.abs(dir.x) > 0.9 ? R.size.z + 14 : R.size.x * 1.15 + 10);
+  const h = p.span || R.size.y * (arm ? 1.06 : 1.1), w = p.span ? p.span * 0.7 : arm ? 30 : (Math.abs(dir.x) > 0.9 ? R.size.z + 14 : R.size.x * 1.15 + 10);
   const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
-  return Math.max((h / 2) / Math.tan(vf / 2), (w / 2) / Math.tan(hf / 2)) * (p.dist || 1) + 6;
+  return Math.max((h / 2) / Math.tan(vf / 2), (w / 2) / Math.tan(hf / 2)) + 6;
 }
 let camTween = null;
 function goPreset(key, instant) {
@@ -1423,8 +1530,8 @@ function partOpacity(part, cam, target, regionKey) {
 function applyFades(cam, target, regionKey = state.region) {
   for (const [name, p] of Object.entries(PARTS)) {
     const o = partOpacity(name, cam, target, regionKey), vis = o > 0.02;
-    for (const m of [...p.regions.map(R => R.mat), p.capMat]) { m.opacity = o; m.transparent = o < 0.999; m.depthWrite = o > 0.6; }
-    for (const R of p.regions) R.mesh.visible = vis;
+    for (const m of [...p.regions.map(R => R.mat), p.capMat, p.skinMat]) { m.opacity = o; m.transparent = o < 0.999; m.depthWrite = o > 0.6; }
+    for (const R of p.regions) { R.mesh.visible = vis; for (const f of R.fingerMeshes || []) f.visible = vis; }
     for (const c of p.caps) c.visible = vis;
   }
 }
@@ -1470,7 +1577,7 @@ function loop(now) {
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const hit = ray.intersectObjects(Object.values(REG).map(R => R.mesh).filter(m => m.visible && m.material.opacity > 0.5), false)[0];
+    const hit = ray.intersectObjects(Object.values(REG).flatMap(R => [R.mesh, ...(R.fingerMeshes || [])]).filter(m => m.visible && m.material.opacity > 0.5), false)[0];
     if (hit && hit.object.userData.region !== state.region) setRegion(hit.object.userData.region);
   });
 }
@@ -1807,7 +1914,7 @@ window.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (e.code === 'Space') spaceDown = true;
   const a = active();
-  if (e.key >= '1' && e.key <= '5' && !e.metaKey && !e.ctrlKey) { const p = presetsFor(curR())[+e.key - 1]; if (p) goPreset(p.key); return; }
+  if (e.key >= '1' && e.key <= '7' && !e.metaKey && !e.ctrlKey) { const p = presetsFor(curR())[+e.key - 1]; if (p) goPreset(p.key); return; }
   if (e.key === 'Escape') { $('help').classList.remove('show'); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); return; }
   if (!a) return;
   const nudge = (e.shiftKey ? 10 : 1) * PX_PER_CM / 10;
@@ -1857,7 +1964,7 @@ ro.observe(wrap2d); ro.observe(wrap3d); ro.observe(pip);
   refreshSkin(); syncUI();
   $('loading').remove();
   requestAnimationFrame(loop);
-  window.__planner = { REG, state, BODY, setRegion, goPreset, presetsFor, makeLayer, syncUI, fcanvas, renderer, scene, camera, controls, exportSheet, layers, allLayers, rebuildBody, serialize, deserialize, addStarters, TP, AP };
+  window.__planner = { redraw: () => { needsRender = true; }, REG, state, BODY, setRegion, goPreset, presetsFor, makeLayer, syncUI, fcanvas, renderer, scene, camera, controls, exportSheet, layers, allLayers, rebuildBody, serialize, deserialize, addStarters, TP, AP };
 })();
 </script>
 </body>
