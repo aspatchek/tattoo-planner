@@ -161,7 +161,7 @@
 <div id="loading">Loading 3D engine…<small>(Three.js and Fabric.js load from a CDN, so an internet connection is needed)</small></div>
 <div class="app">
   <header>
-    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Arms · hands · chest · back</small></h1>
+    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Full body</small></h1>
     <div class="sp"></div>
     <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references to the current body area (or drag them onto the page)">+ Add<span class="lgl"> images</span></button>
     <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
@@ -182,6 +182,8 @@
     <button data-region="rightArm">Right arm<span class="count"></span></button>
     <button data-region="front"><span class="lgl">Chest &amp; stomach</span><span class="sml">Front</span><span class="count"></span></button>
     <button data-region="back">Back<span class="count"></span></button>
+    <button data-region="leftLeg"><span class="lgl">Left leg</span><span class="sml">L leg</span><span class="count"></span></button>
+    <button data-region="rightLeg"><span class="lgl">Right leg</span><span class="sml">R leg</span><span class="count"></span></button>
     <span class="hintx lgl">Tip: click a body part in the 3D view to jump to its map</span>
   </nav>
   <main>
@@ -271,10 +273,11 @@
 <div id="help"><div class="card">
   <h3>How to use</h3>
   <ul>
-    <li><b>Pick a body area</b> with the tabs under the header: Left arm, Right arm, Chest &amp; stomach, or Back. Each area has its own flat skin map and its own layers. You can also click a body part in the 3D view.</li>
+    <li><b>Pick a body area</b> with the tabs under the header: Left arm, Right arm, Chest &amp; stomach, Back (down to and including the buttocks), Left leg or Right leg. Each area has its own flat skin map and its own layers. You can also click a body part in the 3D view.</li>
     <li><b>Add your references</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. They go into the area you're looking at.</li>
     <li>Each <b>skin map</b> is that area's skin peeled off and laid flat, in real centimetres. A 10 cm design on the grid is about 10 cm on the body. The 3D view shows how it wraps.</li>
     <li><b>Arm maps</b> run from the top of the shoulder to the knuckles: inner bicep, front, outer arm and deltoid, then tricep, with the forearm, wrist and back of the hand below. The left and right edges are the seam along the inner-back armpit crease and the palm side of the forearm; a design crossing the seam is clipped there. The five strips under the hand are the thumb and fingers, knuckle side up, so lettering placed across them reads along the knuckles.</li>
+    <li><b>Leg maps</b> run from the hip to the toes: inner thigh, front, outer and back of the thigh, knee, shin and calf, then round the heel onto the top of the foot. The five strips under the foot are the toes, top side up. The shaded band at the top sits inside the hip and can't be seen.</li>
     <li><b>Chest &amp; stomach map</b>: the front plus both sides, so rib pieces stay whole. <b>Back map</b>: shoulder blades, spine, lower back and back of the neck. The two meet at side seams running under the arms. Shaded areas on the torso maps are hidden under the arms.</li>
     <li>Designs can't cross from one map to another. For a piece that flows from the shoulder onto the chest, put each part on its own map and line them up in 3D. <b>Move to</b> sends a design to another area.</li>
     <li><b>Body</b> settings change the 3D model. Set shape, build and the upper-arm measurement to match the person getting tattooed.</li>
@@ -446,7 +449,9 @@ function buildArmGrid() {
     }
     rings.push({ c: C.clone().applyMatrix4(M), L: L.clone().applyMatrix4(MR), A: A.clone().applyMatrix4(MR), h });
   }
-  return { P, rowH, rings };
+  const bb = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
+  for (const r of rings) { bb.x0 = Math.min(bb.x0, r.c.x - 9); bb.x1 = Math.max(bb.x1, r.c.x + 9); bb.y0 = Math.min(bb.y0, r.c.y - 9); bb.y1 = Math.max(bb.y1, r.c.y + 9); bb.z0 = Math.min(bb.z0, r.c.z - 9); bb.z1 = Math.max(bb.z1, r.c.z + 9); }
+  return { P, rowH, rings, bb };
 }
 /* ---- hand: four fingers + thumb as curled tubes, each with its own little map strip ---- */
 const NCF = 24, NRF = 44;
@@ -457,8 +462,8 @@ const FINGERS = [   // across-palm offset (cm, + = thumb side), base shift, spla
   { name: 'RING', z: -0.95, dz: 0.05, splay: -4, seg: [4.4, 2.8, 1.9], r: 0.94, curl: [12, 29, 15] },
   { name: 'PINKY', z: -2.8, dz: -0.55, splay: -9, seg: [3.5, 2.0, 1.8], r: 0.81, curl: [14, 31, 16] },
 ];
-function fingerTube(base, D0, L0, f) {
-  const seg = f.seg.map(x => x * AP.hl), Lt = seg[0] + seg[1] + seg[2], r0 = f.r * AP.hs;
+function fingerTube(base, D0, L0, f, ls = AP.hl, rs = AP.hs) {
+  const seg = f.seg.map(x => x * ls), Lt = seg[0] + seg[1] + seg[2], r0 = f.r * rs;
   const jnt = [0.35, seg[0], seg[0] + seg[1]], ang = (s) => jnt.reduce((a, j, k) => a + f.curl[k] * D2R * smooth(j - 0.45, j + 0.45, s), 0);
   const A = new THREE.Vector3().crossVectors(D0, L0).normalize();
   // integrate the curled centreline
@@ -537,18 +542,18 @@ function unwrapGrid(P, NC, NR, ic, jRef) {
    ψ (deg) around the body: 0 front centre · 90 person's left side · 180 spine · 270/−90 right side.
    Two maps: FRONT spans ψ −115…115 (chest, stomach and both rib sides), BACK spans ψ 115…245.
    ===================================================================== */
-const NTJ = 197, TOR_TOP = 19, TOR_BOT = 19 - 0.35 * 197, PSI_STEP = 2.5;   // neck to hips, rows every 0.35 cm
+const NTJ = 214, TOR_TOP = 19, TOR_BOT = 19 - 0.35 * 214, PSI_STEP = 2.5;   // neck to the gluteal fold, rows every 0.35 cm
 const PANELS = { front: { psi0: -115, psi1: 115, center: 0 }, back: { psi0: 115, psi1: 245, center: 180 } };
 const T_REF_Y = -10;
 // y, half-width, half-depth, superellipse exponent, z-centre   (masculine / feminine bases)
 const TORSO_M = [
-  [-50, 15.6, 10.2, 2.4, -0.5], [-47, 14.6, 9.9, 2.35, 0], [-44, 13.6, 9.7, 2.3, 0.4], [-36, 13.2, 9.5, 2.3, 0.2], [-28, 13.3, 9.8, 2.35, 0], [-20, 14.0, 10.0, 2.4, 0],
+  [-55.9, 15.2, 8.0, 2.4, -0.6], [-53.5, 16.5, 9.4, 2.45, -0.9], [-51, 16.9, 10.0, 2.45, -0.8], [-47.5, 16.4, 9.9, 2.4, -0.3], [-44, 15.4, 9.7, 2.35, 0.2], [-40, 14.0, 9.5, 2.3, 0.3], [-36, 13.2, 9.5, 2.3, 0.2], [-28, 13.3, 9.8, 2.35, 0], [-20, 14.0, 10.0, 2.4, 0],
   [-14, 14.7, 10.0, 2.4, 0], [-6, 15.1, 10.1, 2.5, -0.2], [0, 15.4, 10.0, 2.6, -0.4], [4, 15.9, 9.7, 2.6, -0.7],
   [8, 15.7, 9.0, 2.5, -1.0], [10.5, 14.8, 7.9, 2.4, -1.2], [11.5, 13.6, 7.2, 2.35, -1.3], [12.5, 11.6, 6.6, 2.3, -1.4],
   [13.5, 9.2, 6.1, 2.2, -1.4], [14.3, 7.4, 5.8, 2.1, -1.3], [15.2, 6.4, 5.6, 2.0, -1.2], [17, 6.0, 5.5, 2.0, -1.0], [19, 5.9, 5.4, 2.0, -0.8],
 ];
 const TORSO_F = [
-  [-50, 18.0, 11.0, 2.4, -1.4], [-47, 17.2, 10.8, 2.35, -1.1], [-44, 16.0, 10.4, 2.3, -0.7], [-38, 14.9, 9.8, 2.3, -0.4], [-30, 12.9, 8.9, 2.3, 0], [-22, 12.9, 8.9, 2.35, 0],
+  [-55.9, 16.8, 8.4, 2.4, -1.0], [-53.5, 18.4, 9.8, 2.45, -1.3], [-51, 18.9, 10.6, 2.45, -1.3], [-47.5, 18.3, 10.6, 2.4, -1.1], [-44, 17.0, 10.3, 2.35, -0.8], [-38, 14.9, 9.8, 2.3, -0.4], [-30, 12.9, 8.9, 2.3, 0], [-22, 12.9, 8.9, 2.35, 0],
   [-14, 13.5, 9.0, 2.4, 0], [-6, 13.9, 9.2, 2.5, -0.2], [0, 14.1, 9.1, 2.6, -0.4], [4, 14.5, 8.8, 2.6, -0.6],
   [8, 14.3, 8.2, 2.5, -0.9], [10.5, 13.5, 7.2, 2.4, -1.1], [11.5, 12.4, 6.6, 2.35, -1.2], [12.5, 10.6, 6.1, 2.3, -1.3],
   [13.5, 8.5, 5.6, 2.2, -1.3], [14.3, 6.8, 5.3, 2.1, -1.2], [15.2, 5.8, 5.0, 2.0, -1.1], [17, 5.4, 4.9, 2.0, -0.9], [19, 5.3, 4.8, 2.0, -0.7],
@@ -572,7 +577,7 @@ function torsoBump(psi, y) {
     const pb = -15.5 + 7 * smooth(30, 80, s * psi);                                                    // pec lower edge rises toward the armpit
     d += 1.25 * mT * mc * vm(psi, s * 32, 5.5) * smooth(pb - 3.5, pb + 1.5, y) * (1 - smooth(2, 9, y));  // pectorals
     d += 4.0 * f * vm(psi, s * 29, 9) * gaussA(y, -9.5, 6.2, 4.0);                                        // breasts
-    d += (0.5 + 0.9 * f) * vm(psi, 180 - s * 38, 7) * smooth(-43, -50, y);                                // top of the glutes
+    d += (3.0 + 1.4 * f) * (0.8 + 0.2 * mT) * vm(psi, 180 - s * 27, 9) * gaussA(y, -49, 7, 4.6);            // buttocks
     d += 1.0 * mT * mc * vm(psi, s * 125, 6) * gauss(y, -9, 7);                                           // lats
     d += (0.9 * mT * mc + 0.45 * f) * vm(psi, 180 - s * 32, 9) * smooth(-15, -8, y) * (1 - smooth(1, 8, y)); // shoulder blades
     d += 0.45 * vm(psi, 180 - s * 13, 40) * gauss(y, -31, 9);                                              // erector ridges
@@ -582,6 +587,7 @@ function torsoBump(psi, y) {
   d -= 0.6 * vm(psi, 0, 900) * gauss(y, -29, 0.9);                                                        // navel
   d -= (0.35 + 0.45 * gauss(y, -30, 10)) * vm(psi, 180, 70) * (1 - smooth(10, 14, y));                   // spine groove
   d += 0.7 * mT * vm(psi, 180, 1.3) * gauss(y, 10, 4);                                                    // upper trapezius
+  d -= (1.0 + 0.8 * smooth(-48, -55, y)) * vm(psi, 180, 150) * smooth(-43.5, -48, y);                    // cleft between the buttocks
   return d;
 }
 function torsoPoint(psi, y, out) {
@@ -596,14 +602,141 @@ function torsoPoint(psi, y, out) {
 const tRowY = j => TOR_TOP + (TOR_BOT - TOR_TOP) * j / NTJ;
 
 /* =====================================================================
+   LEG MODEL (same body space). θ around the leg: 0 outer · 90 front (→ top of foot) · 180 inner · 270 back (→ sole).
+   h = cm down the leg from the hip joint (≈ 12 cm inside the hip, crotch at ≈ 12, knee 40, ankle 79);
+   then the tube turns 90° forward round the heel (bend rows) and runs along the foot to the toes.
+   ===================================================================== */
+const NL_TUBE = 230, NL_BEND = 32, NL_FOOT = 46, NL = NL_TUBE + NL_BEND + NL_FOOT;
+const LEG_KNEE = 40, LEG_ANKLE = 79, BEND_NOM = 6, FOOT_LEN = 14, FOOT_G = 1.2, LEG_TOP_Y = -44;
+const LRX = [[0,9.0],[8,9.0],[12,8.8],[20,8.2],[28,7.5],[35,6.6],[40,5.9],[45,5.6],[52,5.4],[60,4.9],[68,4.1],[74,3.5],[79,3.4]];
+const LRZ = [[0,9.2],[8,9.0],[12,8.7],[20,8.1],[28,7.4],[35,6.4],[40,5.6],[45,5.4],[52,5.6],[60,5.0],[68,4.0],[74,3.4],[79,3.3]];
+const LP = { m: 1, fem: 0, wf: 1, len: 1, x: 9.3, fs: 1, fl: 1 };
+function legRadius(th, h) {
+  const m = LP.m, f = LP.fem, rx = keyInterp(LRX, h), rz = keyInterp(LRZ, h);
+  const c = Math.cos(th * D2R), s = Math.sin(th * D2R);
+  let r = 1 / Math.sqrt((c * c) / (rx * rx) + (s * s) / (rz * rz));
+  r += m * 0.9 * vm(th, 75, 1.6) * smooth(8, 16, h) * (1 - smooth(30, 38, h));          // quadriceps
+  r += m * 0.7 * vm(th, 140, 4) * gauss(h, 34, 3.5);                                     // teardrop above the knee
+  r += m * 0.45 * vm(th, 20, 3) * smooth(10, 18, h) * (1 - smooth(28, 35, h));           // outer quad
+  r += m * 0.6 * vm(th, 265, 2) * smooth(10, 18, h) * (1 - smooth(30, 37, h));           // hamstrings
+  r += (0.5 + 0.5 * f) * vm(th, 180, 3) * smooth(4, 12, h) * (1 - smooth(18, 28, h));    // inner thigh
+  r += 0.8 * f * vm(th, 10, 2.2) * gauss(h, 14, 7);                                       // outer hip / thigh fullness
+  r += (1.0 + 1.0 * f) * vm(th, 262, 2.5) * gaussA(h, 9, 3, 5);                            // under the buttock (gluteal fold)
+  r += 0.6 * vm(th, 90, 7) * gauss(h, LEG_KNEE, 2.2);                                     // kneecap
+  r += 0.3 * vm(th, 92, 8) * gauss(h, LEG_KNEE + 5, 1.5);                                 // bump below the knee
+  r -= 0.4 * vm(th, 270, 5) * gauss(h, LEG_KNEE, 2.5);                                    // back of the knee
+  r += (0.55 + 0.45 * m) * vm(th, 235, 4) * gaussA(h, 52, 5, 7);                          // inner calf
+  r += (0.45 + 0.35 * m) * vm(th, 300, 4) * gaussA(h, 50, 4, 6);                          // outer calf
+  r -= 0.22 * vm(th, 120, 6) * smooth(46, 52, h) * (1 - smooth(66, 74, h));              // flat shin
+  r -= 0.5 * vm(th, 270, 3) * smooth(66, 74, h);                                           // Achilles
+  r += 0.55 * vm(th, 185, 9) * gauss(h, 77.5, 1.4);                                       // inner ankle bone
+  r += 0.5 * vm(th, 355, 9) * gauss(h, 78.6, 1.4);                                        // outer ankle bone
+  return r * lerp(0.6, 1, smooth(0, 9, h)) * LP.wf * (1 + 0.05 * f * (1 - smooth(30, 45, h)));   // top rounds off inside the hip
+}
+const FT = { lat: [[0, 3.3], [3, 3.6], [7, 4.1], [11, 4.6], [14, 4.45]], ht: [[0, 6.9], [5, 5.6], [10, 4.0], [12.5, 3.1], [14, 2.7]] };
+function footRadius(th, t) {   // foot cross-section: θ 0 outer · 90 top · 180 inner · 270 sole
+  const rl = keyInterp(FT.lat, t) * LP.fs, hh = keyInterp(FT.ht, t) * LP.fs / 2, n = lerp(2.5, 3.0, t / FOOT_LEN);
+  const c = Math.cos(th * D2R), s = Math.sin(th * D2R);
+  let r = Math.pow(Math.pow(Math.abs(c / rl), n) + Math.pow(Math.abs(s / hh), n), -1 / n);
+  r -= 0.9 * LP.fs * vm(th, 215, 6) * gauss(t, 6, 3.2);    // arch
+  r += 0.25 * vm(th, 90, 5) * gauss(t, 2, 2);              // instep
+  return r;
+}
+const heelBump = (th, k) => 1.9 * LP.fs * vm(th, 270, 1.4) * Math.sin(Math.PI * clamp(k / 0.75, 0, 1));
+function bendRadius(th, k) { return lerp(legRadius(th, LEG_ANKLE), footRadius(th, 0), smooth(0, 1, k)) + heelBump(th, k); }
+function legCenter(h) {
+  return new THREE.Vector3(TP.xmid + keyInterp([[0, LP.x], [LEG_KNEE, LP.x - 0.7], [LEG_ANKLE, LP.x - 0.5]], h), (LEG_TOP_Y - h) * LP.len, keyInterp([[0, -1.0], [LEG_KNEE, 0.6], [LEG_ANKLE, -1.2]], h));
+}
+function buildLegGrid() {
+  const P = new Float32Array((NI + 1) * (NL + 1) * 3), rowH = new Float32Array(NL + 1), rings = [];
+  const X = new THREE.Vector3(1, 0, 0), put = (j, C, L, A, rfn) => {
+    for (let i = 0; i <= NI; i++) {
+      const th = thetaOf(i % NI), r = rfn(th), c = Math.cos(th * D2R), sn = Math.sin(th * D2R), k = (j * (NI + 1) + i) * 3;
+      P[k] = C.x + r * (c * L.x + sn * A.x); P[k + 1] = C.y + r * (c * L.y + sn * A.y); P[k + 2] = C.z + r * (c * L.z + sn * A.z);
+    }
+  };
+  const frameAt = (h) => { const D = legCenter(h + 0.05).sub(legCenter(h - 0.05)).normalize(), L = X.clone().addScaledVector(D, -D.x).normalize(); return { D, L, A: new THREE.Vector3().crossVectors(D, L) }; };
+  for (let j = 0; j <= NL_TUBE; j++) {
+    const h = LEG_ANKLE * j / NL_TUBE, C = legCenter(h), { L, A } = frameAt(h);
+    rowH[j] = h; put(j, C, L, A, (th) => legRadius(th, h)); rings.push({ c: C, L, A, h });
+  }
+  // ankle → heel: rings turn 90° forward about a pivot at the front of the ankle, so the back of the leg rolls round the heel into the sole
+  const fa = frameAt(LEG_ANKLE), c79 = legCenter(LEG_ANKLE), piv = c79.clone().addScaledVector(fa.A, legRadius(90, LEG_ANKLE) + FOOT_G);
+  let C90, A90, D90;
+  for (let k = 1; k <= NL_BEND; k++) {
+    const u = k / NL_BEND, phi = u * Math.PI / 2;
+    const A = fa.A.clone().multiplyScalar(Math.cos(phi)).addScaledVector(fa.D, -Math.sin(phi)), D = fa.D.clone().multiplyScalar(Math.cos(phi)).addScaledVector(fa.A, Math.sin(phi));
+    const C = piv.clone().addScaledVector(A, -(FOOT_G + bendRadius(90, u))), j = NL_TUBE + k;
+    rowH[j] = LEG_ANKLE + BEND_NOM * u; put(j, C, fa.L, A, (th) => bendRadius(th, u));
+    if (k === NL_BEND) { C90 = C; A90 = A; D90 = D; }
+  }
+  // along the foot to the toes; the sole stays flat
+  for (let k = 1; k <= NL_FOOT; k++) {
+    const t = FOOT_LEN * k / NL_FOOT, j = NL_TUBE + NL_BEND + k;
+    const C = C90.clone().addScaledVector(D90, t * LP.fl).addScaledVector(A90, footRadius(270, t) - footRadius(270, 0));
+    rowH[j] = LEG_ANKLE + BEND_NOM + t; put(j, C, fa.L, A90, (th) => footRadius(th, t));
+  }
+  const bb = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
+  for (const r of rings) { bb.x0 = Math.min(bb.x0, r.c.x - 12); bb.x1 = Math.max(bb.x1, r.c.x + 12); bb.y0 = Math.min(bb.y0, r.c.y - 12); bb.y1 = Math.max(bb.y1, r.c.y + 12); bb.z0 = Math.min(bb.z0, r.c.z - 12); bb.z1 = Math.max(bb.z1, r.c.z + 12); }
+  return { P, rowH, rings, bb, L: fa.L, up: A90, fwd: D90 };
+}
+const TOES = [   // across-foot offset (cm, + = outer side), base shift, splay°, phalanx lengths, radius, curl°
+  { name: 'BIG', x: -2.75, dz: 0.35, splay: -3, seg: [2.0, 1.6, 1.4], r: 1.32, curl: [-4, 10, 8] },
+  { name: '2ND', x: -0.8, dz: 0.55, splay: 0, seg: [1.5, 1.1, 1.0], r: 0.86, curl: [-6, 18, 10] },
+  { name: '3RD', x: 0.7, dz: 0.15, splay: 3, seg: [1.4, 1.0, 0.9], r: 0.8, curl: [-6, 18, 10] },
+  { name: '4TH', x: 2.0, dz: -0.35, splay: 6, seg: [1.3, 0.9, 0.85], r: 0.76, curl: [-6, 18, 10] },
+  { name: 'LITTLE', x: 3.2, dz: -1.0, splay: 10, seg: [1.1, 0.8, 0.75], r: 0.68, curl: [-5, 16, 10] },
+];
+function buildFoot(leg) {
+  const cen = new THREE.Vector3(); for (let i = 0; i < NI; i++) { const k = (NL * (NI + 1) + i) * 3; cen.x += leg.P[k] / NI; cen.y += leg.P[k + 1] / NI; cen.z += leg.P[k + 2] / NI; }
+  const hh = footRadius(270, FOOT_LEN);
+  return TOES.map(f => {
+    const sp = f.splay * D2R, Df = leg.fwd.clone().multiplyScalar(Math.cos(sp)).addScaledVector(leg.L, Math.sin(sp)).normalize();
+    const base = cen.clone().addScaledVector(leg.L, f.x * LP.fs).addScaledVector(leg.up, -hh + f.r * LP.fs * 0.95).addScaledVector(leg.fwd, -0.9 + f.dz * LP.fl);
+    return fingerTube(base, Df, leg.up.clone(), f, LP.fl, LP.fs);
+  });
+}
+const LEG_ZONES = [
+  { name: 'Inner Thigh', color: '#c39bff', a: [222, 128], top: () => 12, bot: () => 34 },
+  { name: 'Front Thigh', color: '#7bd88f', a: [128, 52], top: () => 10, bot: () => 34 },
+  { name: 'Outer Thigh', color: '#ff8a5b', a: [52, -48], top: () => 8, bot: () => 36 },
+  { name: 'Back of Thigh', color: '#5cc2ff', a: [-48, -133], top: () => 13, bot: () => 36 },
+  { name: 'Knee', color: '#ffd54a', a: [140, 40], top: () => 34, bot: () => 46 },
+  { name: 'Back of Knee', color: '#ffd54a', a: [-55, -125], top: () => 36.5, bot: () => 43.5 },
+  { name: 'Shin', color: '#7bd88f', a: [130, 52], top: () => 46, bot: () => 72 },
+  { name: 'Inner Calf', color: '#c39bff', a: [222, 130], top: () => 44, bot: () => 72 },
+  { name: 'Outer Calf', color: '#ff8a5b', a: [52, -40], top: () => 44, bot: () => 72 },
+  { name: 'Calf', color: '#5cc2ff', a: [-40, -133], top: () => 44, bot: () => 70 },
+  { name: 'Ankle', color: '#ffd54a', a: [222, -135], top: () => 72, bot: () => 79.5, lab: [100, 76] },
+  { name: 'Top of Foot', color: '#ff8a5b', a: [150, 30], top: () => 85, bot: () => 98.5 },
+];
+function legGuides() {
+  const end = LEG_ANKLE + BEND_NOM + FOOT_LEN;
+  const line = (th) => { const pts = []; for (let h = 0; h <= end; h += 0.5) pts.push([th, h]); return pts; };
+  const g = [[180, 'INNER'], [90, 'FRONT · TOP OF FOOT'], [0, 'OUTER'], [270, 'BACK · SOLE']].map(([th, label]) => ({ pts: line(th), label, at: [th, end - 1] }));
+  for (const [hh, label] of [[LEG_KNEE, 'KNEE LINE'], [LEG_ANKLE, 'ANKLE LINE']]) {
+    const ln = []; for (let th = SEAM; th >= SEAM - 360; th -= 2) ln.push([th, hh]);
+    g.push({ pts: ln, label, at: [SEAM - 18, hh - 0.7], align: 'left' });
+  }
+  g.push({ pts: [], label: '▲ shaded top sits inside the hip', at: [45, 1.5] });
+  return g;
+}
+function applyLegRegion(R, leg, uv, mirror) {
+  applyTubeRegion(R, { ...leg, NR: NL, digits: leg.digits }, uv, mirror, {
+    zones: LEG_ZONES, guides: legGuides(), seamText: 'SEAM · inner-back of the leg', seamH: 30, drop: [45, 24],
+    dorsalTh: 90, apartFirst: false, digitHeader: 'TOES · top side up · seam underneath' });
+}
+
+/* =====================================================================
    Map frames. Fixed per area so saved layouts stay put when the body
    settings change. Anchor = map position of the centre column on the
    reference row. (Left-arm anchor kept compatible with v1 layouts.)
    ===================================================================== */
 const FRAME = {
   arm: { DW: 2320, DH: 4080, AX: 1090, AY: 1500 },
-  front: { DW: 2720, DH: 3220, AX: 1360, AY: 1500 },
-  back: { DW: 1760, DH: 3220, AX: 850, AY: 1500 },
+  front: { DW: 2720, DH: 3520, AX: 1360, AY: 1500 },
+  back: { DW: 2010, DH: 3560, AX: 1000, AY: 1500 },   // v2 used AX 850 (shifted on load)
+  leg: { DW: 3200, DH: 4900, AX: 1600, AY: 1400 },
 };
 const V1_ANCHOR = { x: 743.596, y: 1132.060 };   // where (θ=45°, h=8) sat in the v1 single-arm map
 
@@ -615,8 +748,10 @@ const REG = {
   rightArm: { key: 'rightArm', label: 'Right arm', kind: 'arm', side: -1, part: 'rightArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.42 : 0.68 },
   front: { key: 'front', label: 'Chest & stomach', kind: 'torso', panel: 'front', part: 'torso', frame: FRAME.front, texScale: SMALL_DEVICE ? 0.33 : 0.6 },
   back: { key: 'back', label: 'Back', kind: 'torso', panel: 'back', part: 'torso', frame: FRAME.back, texScale: SMALL_DEVICE ? 0.33 : 0.6 },
+  leftLeg: { key: 'leftLeg', label: 'Left leg', kind: 'leg', side: 1, part: 'leftLeg', frame: FRAME.leg, texScale: SMALL_DEVICE ? 0.3 : 0.5 },
+  rightLeg: { key: 'rightLeg', label: 'Right leg', kind: 'leg', side: -1, part: 'rightLeg', frame: FRAME.leg, texScale: SMALL_DEVICE ? 0.3 : 0.5 },
 };
-const REG_ORDER = ['leftArm', 'rightArm', 'front', 'back'];
+const REG_ORDER = ['leftArm', 'rightArm', 'front', 'back', 'leftLeg', 'rightLeg'];
 for (const R of Object.values(REG)) {
   R.DW = R.frame.DW; R.DH = R.frame.DH; R.objects = []; R.texDirty = true;
   R.texCanvas = mkCanvas(Math.round(R.DW * R.texScale), Math.round(R.DH * R.texScale));
@@ -686,44 +821,69 @@ function armGuides() {
   g.push({ pts: [], label: '▲ top of shoulder (acromion)', at: [0, -15.5] });
   return g;
 }
-function applyArmRegion(R, arm, uv, mirror) {
-  const n = (NI + 1) * (NJ + 1), F = R.frame;
-  R.NC = NI; R.NR = NJ; R.rowH = arm.rowH;
+function applyTubeRegion(R, tube, uv, mirror, o) {
+  const NR = tube.NR, n = (NI + 1) * (NR + 1), F = R.frame;
+  R.NC = NI; R.NR = NR; R.rowH = tube.rowH;
   R.X = new Float32Array(n); R.Y = new Float32Array(n);
   for (let k = 0; k < n; k++) { const x = uv.U[k] * PX_PER_CM + F.AX; R.X[k] = mirror ? F.DW - x : x; R.Y[k] = uv.V[k] * PX_PER_CM + F.AY; }
-  R.P = new Float32Array(arm.P); R.N = new Float32Array(arm.N);
+  R.P = new Float32Array(tube.P); R.N = new Float32Array(tube.N);
   if (mirror) for (let k = 0; k < n; k++) { R.P[k * 3] = 2 * TP.xmid - R.P[k * 3]; R.N[k * 3] = -R.N[k * 3]; }
   R.flip = mirror;
-  // finger strips: laid out under the hand, thumb → pinky (as seen on the back of the left hand)
+  // finger / toe strips under the hand / foot, in the same left→right order as across the back of the hand / top of the foot
   let yBot = -Infinity; for (let k = 0; k < n; k++) yBot = Math.max(yBot, uv.V[k] * PX_PER_CM + F.AY);
-  const dorsal = (() => { const k = NJ * (NI + 1) + Math.round(((SEAM - 0) / 360) * NI); return uv.U[k] * PX_PER_CM + F.AX; })();
-  const widths = arm.fingers.map(f => { let a = Infinity, b = -Infinity; for (const u of f.U) { a = Math.min(a, u); b = Math.max(b, u); } return { a: a * PX_PER_CM, b: b * PX_PER_CM }; });
-  const gap = 0.9 * PX_PER_CM, fourW = widths.slice(1).reduce((t, w) => t + (w.b - w.a), 0) + 3 * gap;
-  let cursor = dorsal - fourW / 2; const centres = [];
-  for (let q = 1; q < widths.length; q++) { centres[q] = cursor - widths[q].a; cursor += widths[q].b - widths[q].a + gap; }
-  centres[0] = dorsal - fourW / 2 - 1.6 * PX_PER_CM - widths[0].b;
+  const dorsal = (() => { const k = NR * (NI + 1) + Math.round(((((SEAM - o.dorsalTh) / 360) * NI) % NI + NI) % NI); return uv.U[k] * PX_PER_CM + F.AX; })();
+  const widths = tube.digits.map(f => { let a = Infinity, b = -Infinity; for (const u of f.U) { a = Math.min(a, u); b = Math.max(b, u); } return { a: a * PX_PER_CM, b: b * PX_PER_CM }; });
+  const gap = 0.9 * PX_PER_CM, q0 = o.apartFirst ? 1 : 0;
+  const groupW = widths.slice(q0).reduce((t, w) => t + (w.b - w.a), 0) + (widths.length - q0 - 1) * gap;
+  let cursor = dorsal - groupW / 2; const centres = [];
+  for (let q = q0; q < widths.length; q++) { centres[q] = cursor - widths[q].a; cursor += widths[q].b - widths[q].a + gap; }
+  if (o.apartFirst) centres[0] = dorsal - groupW / 2 - 1.6 * PX_PER_CM - widths[0].b;
   const top = yBot + 1.4 * PX_PER_CM;
   R.marks = [];
-  R.fingers = arm.fingers.map((f, q) => {
+  R.fingers = tube.digits.map((f, q) => {
     const m = (NCF + 1) * (NRF + 1), X = new Float32Array(m), Y = new Float32Array(m), P = new Float32Array(f.P), N = new Float32Array(f.N);
-    for (let k = 0; k < m; k++) { const x = f.U[k] * PX_PER_CM + centres[q]; X[k] = mirror ? F.DW - x : x; Y[k] = f.V[k] * PX_PER_CM + top + (q === 0 ? -0.8 * PX_PER_CM : 0); }
+    for (let k = 0; k < m; k++) { const x = f.U[k] * PX_PER_CM + centres[q]; X[k] = mirror ? F.DW - x : x; Y[k] = f.V[k] * PX_PER_CM + top + (o.apartFirst && q === 0 ? -0.8 * PX_PER_CM : 0); }
     if (mirror) for (let k = 0; k < m; k++) { P[k * 3] = 2 * TP.xmid - P[k * 3]; N[k * 3] = -N[k * 3]; }
-    let yb = -Infinity, xs = 0; for (let k = 0; k < m; k++) yb = Math.max(yb, Y[k]); xs = mirror ? F.DW - centres[q] : centres[q];
-    R.marks.push({ x: xs, y: yb + 30, text: f.name });
+    let yb = -Infinity; for (let k = 0; k < m; k++) yb = Math.max(yb, Y[k]);
+    R.marks.push({ x: mirror ? F.DW - centres[q] : centres[q], y: yb + 30, text: f.name });
     return { P, N, X, Y };
   });
-  R.marks.push({ x: mirror ? F.DW - (centres[1] + centres[4]) / 2 : (centres[1] + centres[4]) / 2, y: top - 26, text: 'FINGERS · knuckle side up · seam on the palm side' });
+  const gc = (centres[q0] + centres[widths.length - 1]) / 2;
+  R.marks.push({ x: mirror ? F.DW - gc : gc, y: top - 26, text: o.digitHeader });
   R.map = (th, h) => {
     let fi = ((SEAM - th) / 360) * NI; fi = ((fi % NI) + NI) % NI;
     if (Math.abs(fi) < 1e-9 && th < SEAM - 180) fi = NI;   // right-hand seam edge
-    const rowH = R.rowH; h = clamp(h, rowH[0], rowH[NJ]);
-    let lo = 0, hi = NJ; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rowH[m] <= h) lo = m; else hi = m; }
+    const rowH = R.rowH; h = clamp(h, rowH[0], rowH[NR]);
+    let lo = 0, hi = NR; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rowH[m] <= h) lo = m; else hi = m; }
     return bilinearMap(R, fi, lo + (h - rowH[lo]) / Math.max(1e-6, rowH[hi] - rowH[lo]));
   };
-  finishRegion(R, ARM_ZONES, armGuides());
-  const sl = R.map(SEAM - 0.01, 8), sr = R.map(SEAM - 359.99, 8);
-  R.seams = [{ x: Math.min(sl.x, sr.x) - 16, y: sl.y, rot: -Math.PI / 2, text: 'SEAM · inner-back armpit crease' }, { x: Math.max(sl.x, sr.x) + 16, y: sr.y, rot: Math.PI / 2, text: 'SEAM · inner-back armpit crease' }];
-  R.drop = R.map(45, 6); R.hiddenPath = null;
+  finishRegion(R, o.zones, o.guides);
+  const sl = R.map(SEAM - 0.01, o.seamH), sr = R.map(SEAM - 359.99, o.seamH);
+  R.seams = [{ x: Math.min(sl.x, sr.x) - 16, y: sl.y, rot: -Math.PI / 2, text: o.seamText }, { x: Math.max(sl.x, sr.x) + 16, y: sr.y, rot: Math.PI / 2, text: o.seamText }];
+  R.drop = R.map(...o.drop);
+  R.hiddenPath = hiddenPathFor(R, (x, y, z) => insideTorso(x, y, z));
+}
+function applyArmRegion(R, arm, uv, mirror) {
+  applyTubeRegion(R, { ...arm, NR: NJ, digits: arm.fingers }, uv, mirror, {
+    zones: ARM_ZONES, guides: armGuides(), seamText: 'SEAM · inner-back armpit crease', seamH: 8, drop: [45, 6],
+    dorsalTh: 0, apartFirst: true, digitHeader: 'FINGERS · knuckle side up · seam on the palm side' });
+}
+// shade the parts of a map that are hidden inside / under another body part
+function hiddenPathFor(R, test) {
+  const NC = R.NC, NR = R.NR, P = R.P, hid = new Uint8Array((NC + 1) * (NR + 1));
+  for (let q = 0; q < hid.length; q++) if (test(P[q * 3], P[q * 3 + 1], P[q * 3 + 2])) hid[q] = 1;
+  const hp = new Path2D(); let any = false;
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+    const a = j * (NC + 1) + i, b = a + 1, c = a + NC + 1, d = c + 1;
+    if (hid[a] + hid[b] + hid[c] + hid[d] >= 3) { any = true; hp.moveTo(R.X[a], R.Y[a]); hp.lineTo(R.X[b], R.Y[b]); hp.lineTo(R.X[d], R.Y[d]); hp.lineTo(R.X[c], R.Y[c]); hp.closePath(); }
+  }
+  return any ? hp : null;
+}
+function insideTorso(x, y, z) {
+  const yn = y / TP.len; if (yn > TOR_TOP || yn < TOR_BOT) return false;
+  const [a, b, n, zc] = torsoShape(yn), dx = x - TP.xmid, dz = z - zc;
+  const d = torsoBump(Math.atan2(dx, dz) / D2R, yn) - 0.3;
+  return Math.pow(Math.abs(dx) / (a + d), n) + Math.pow(Math.abs(dz) / (b + d), n) < 1;
 }
 
 /* ---- torso regions ---- */
@@ -734,16 +894,18 @@ const FRONT_ZONES = [
   { name: 'Left chest', color: '#ff8a5b', a: [7, 72], top: () => 9, bot: () => -17 },
   { name: 'Left ribs', color: '#5cc2ff', a: [74, 112], top: () => -4, bot: () => -32 },
   { name: 'Stomach', color: '#7bd88f', a: [-55, 55], top: () => -23, bot: () => -46, lab: [0, -38] },
-  { name: 'Right hip', color: '#c39bff', a: [-112, -57], top: () => -36, bot: () => -49.5 },
-  { name: 'Left hip', color: '#c39bff', a: [57, 112], top: () => -36, bot: () => -49.5 },
+  { name: 'Right hip', color: '#c39bff', a: [-112, -57], top: () => -36, bot: () => -52 },
+  { name: 'Left hip', color: '#c39bff', a: [57, 112], top: () => -36, bot: () => -52 },
 ];
 const BACK_ZONES = [
   { name: 'Left shoulder blade', color: '#ff8a5b', a: [118, 172], top: () => 9, bot: () => -16 },
   { name: 'Right shoulder blade', color: '#ff8a5b', a: [188, 242], top: () => 9, bot: () => -16 },
   { name: 'Back of neck', color: '#ffd54a', a: [152, 208], top: () => 19, bot: () => 13, lab: [180, 16.5] },
-  { name: 'Spine', color: '#c39bff', a: [173, 187], top: () => 12, bot: () => -46, lab: [180, 2] },
+  { name: 'Spine', color: '#c39bff', a: [173, 187], top: () => 12, bot: () => -43.5, lab: [180, 2] },
   { name: 'Mid back', color: '#5cc2ff', a: [122, 238], top: () => -16.5, bot: () => -29.5, lab: [150, -23] },
-  { name: 'Lower back', color: '#7bd88f', a: [128, 232], top: () => -30, bot: () => -49.5, lab: [210, -38] },
+  { name: 'Lower back', color: '#7bd88f', a: [128, 232], top: () => -30, bot: () => -43.5, lab: [210, -37] },
+  { name: 'Left buttock', color: '#ff8a5b', a: [132, 177], top: () => -44, bot: () => -55.6 },
+  { name: 'Right buttock', color: '#ff8a5b', a: [183, 228], top: () => -44, bot: () => -55.6 },
 ];
 function torsoGuides(panel) {
   const vline = (psi) => { const pts = []; for (let y = TOR_TOP; y >= TOR_BOT; y -= 0.5) pts.push([psi, y]); return pts; };
@@ -762,9 +924,10 @@ function torsoGuides(panel) {
   g.push({ pts: hline(0), label: 'ARMPIT LEVEL', at: [PANELS[panel].psi0 + 8, 0.7], align: 'left' });
   return g;
 }
-// is a torso point inside an arm? (used to shade map areas the arms cover)
-function insideArm(arm, x, y, z) {
-  const rg = arm.rings;
+// is a point inside an arm or leg tube? (used to shade torso-map areas the limbs cover)
+function insideTube(tube, rfn, x, y, z) {
+  const rg = tube.rings, bb = tube.bb;
+  if (x < bb.x0 || x > bb.x1 || y < bb.y0 || y > bb.y1 || z < bb.z0 || z > bb.z1) return false;
   for (let j = 0; j < rg.length - 2; j += 2) {
     const a = rg[j], b = rg[j + 2];
     const ex = b.c.x - a.c.x, ey = b.c.y - a.c.y, ez = b.c.z - a.c.z, l2 = ex * ex + ey * ey + ez * ez || 1;
@@ -777,11 +940,11 @@ function insideArm(arm, x, y, z) {
     if (Math.abs(off) > 1.6) continue;
     const u = dx * r.L.x + dy * r.L.y + dz * r.L.z, w = dx * r.A.x + dy * r.A.y + dz * r.A.z;
     const rad = Math.hypot(u, w), th = Math.atan2(w, u) / D2R;
-    if (rad < armRadius(th, r.h) - 0.25) return true;
+    if (rad < rfn(th, r.h) - 0.25) return true;
   }
   return false;
 }
-function applyTorsoRegion(R, arm) {
+function applyTorsoRegion(R, arm, leg) {
   const pn = PANELS[R.panel], NC = Math.round((pn.psi1 - pn.psi0) / PSI_STEP), F = R.frame;
   const ext = NC + 3, NR = NTJ;
   // extended grid (one extra column each side) so normals match across the side seams
@@ -812,20 +975,9 @@ function applyTorsoRegion(R, arm) {
   const l = R.map(pn.psi0, -12), r = R.map(pn.psi1, -12);
   R.seams = [{ x: l.x - 16, y: l.y, rot: -Math.PI / 2, text: 'SIDE SEAM · under the arm' }, { x: r.x + 16, y: r.y, rot: Math.PI / 2, text: 'SIDE SEAM · under the arm' }];
   R.drop = R.map(pn.center, -12);
-  // shade the parts of this map that sit under an arm (hidden in 3D)
-  const hid = new Uint8Array(n);
-  const ax0 = Math.min(...arm.rings.map(r => r.c.x)) - 9, ax1 = Math.max(...arm.rings.map(r => r.c.x)) + 9;
-  for (let q = 0; q < n; q++) {
-    const x = P[q * 3], y = P[q * 3 + 1], z = P[q * 3 + 2];
-    if (x > ax0 && x < ax1 && insideArm(arm, x, y, z)) hid[q] = 1;
-    else { const xm = 2 * TP.xmid - x; if (xm > ax0 && xm < ax1 && insideArm(arm, xm, y, z)) hid[q] = 1; }
-  }
-  const hp = new Path2D(); let any = false;
-  for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
-    const a = j * (NC + 1) + i, b = a + 1, c = a + NC + 1, d = c + 1;
-    if (hid[a] + hid[b] + hid[c] + hid[d] >= 3) { any = true; hp.moveTo(R.X[a], R.Y[a]); hp.lineTo(R.X[b], R.Y[b]); hp.lineTo(R.X[d], R.Y[d]); hp.lineTo(R.X[c], R.Y[c]); hp.closePath(); }
-  }
-  R.hiddenPath = any ? hp : null;
+  // shade the parts of this map that sit under an arm or inside the top of a leg (hidden in 3D)
+  const inLimb = (x, y, z) => insideTube(arm, armRadius, x, y, z) || insideTube(leg, legRadius, x, y, z);
+  R.hiddenPath = hiddenPathFor(R, (x, y, z) => inLimb(x, y, z) || inLimb(2 * TP.xmid - x, y, z));
 }
 
 /* ---- build everything for the current Body settings ---- */
@@ -845,8 +997,17 @@ function buildBody() {
   const uv = unwrapGrid(arm.P, NI, NJ, NI / 2, jRef);
   applyArmRegion(REG.leftArm, arm, uv, false);
   applyArmRegion(REG.rightArm, arm, uv, true);
-  applyTorsoRegion(REG.front, arm);
-  applyTorsoRegion(REG.back, arm);
+  LP.m = muscleScale({ build: B.build, shape: 0 }) * lerp(1, 0.75, B.shape); LP.fem = B.shape; LP.wf = TP.wf; LP.len = AP.len;
+  LP.x = lerp(9.3, 10.1, B.shape) * TP.wf; LP.fs = lerp(1, 0.9, B.shape); LP.fl = AP.len * lerp(1, 0.94, B.shape);
+  const leg = buildLegGrid();
+  leg.N = gridNormals(leg.P, NI, NL, true);
+  leg.digits = buildFoot(leg);
+  let jL = 0; while (leg.rowH[jL] < 30) jL++;
+  const luv = unwrapGrid(leg.P, NI, NL, NI / 2, jL);
+  applyLegRegion(REG.leftLeg, leg, luv, false);
+  applyLegRegion(REG.rightLeg, leg, luv, true);
+  applyTorsoRegion(REG.front, arm, leg);
+  applyTorsoRegion(REG.back, arm, leg);
   return arm;
 }
 
@@ -1143,7 +1304,7 @@ async function addFiles(files, at) {
     try {
       const src = await fileToCanvas(f);
       const p = at ? { left: at.x + n * 40, top: at.y + n * 40 } : { left: R.drop.x + n * 40, top: R.drop.y + n * 40 };
-      last = makeLayer(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: R.kind === 'arm' ? 9 : 14, ...p });
+      last = makeLayer(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: R.kind === 'arm' ? 9 : R.kind === 'leg' ? 12 : 14, ...p });
       n++;
     } catch (err) { console.error(err); toast(`Couldn't read ${f.name}`); }
   }
@@ -1337,6 +1498,12 @@ const STARTERS = {
     { name: 'Sword (Right ribs)', draw: drawSword, a: -93, b: -16, heightCm: 22, widthCm: 99 },
     { name: 'Rose (Left ribs)', draw: drawRose, a: 93, b: -18, widthCm: 9, angle: -8 },
   ],
+  leg: [
+    { name: 'Lion (Outer thigh)', draw: drawLion, a: 5, b: 22, widthCm: 15 },
+    { name: 'Eagle (Calf)', draw: drawEagle, a: 262, b: 54, widthCm: 15 },
+    { name: 'Sword (Shin)', draw: drawSword, a: 92, b: 59, heightCm: 22, widthCm: 99 },
+    { name: 'Rose (Inner ankle)', draw: drawRose, a: 160, b: 75, widthCm: 6 },
+  ],
   back: [
     { name: 'Eagle (Upper back)', draw: drawEagle, a: 180, b: -1, widthCm: 32 },
     { name: 'Sword (Spine)', draw: drawSword, a: 180, b: -28, heightCm: 24, widthCm: 99 },
@@ -1345,7 +1512,7 @@ const STARTERS = {
   ],
 };
 function addStarters(R = curR()) {
-  for (const s of STARTERS[R.kind === 'arm' ? 'arm' : R.panel]) {
+  for (const s of STARTERS[R.kind === 'torso' ? R.panel : R.kind]) {
     const p = R.map(s.a, s.b);
     makeLayer(s.draw(), { region: R.key, name: s.name, left: p.x, top: p.y, widthCm: s.widthCm, heightCm: s.heightCm, angle: s.angle || 0, paperCut: 20 });
   }
@@ -1389,6 +1556,8 @@ const PARTS = {
   leftArm: { regions: [REG.leftArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
   rightArm: { regions: [REG.rightArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
   torso: { regions: [REG.front, REG.back], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  leftLeg: { regions: [REG.leftLeg], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  rightLeg: { regions: [REG.rightLeg], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), skinMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
 };
 const bodyGroup = new THREE.Group(); scene.add(bodyGroup);
 for (const R of Object.values(REG)) bodyGroup.add(R.mesh);
@@ -1422,12 +1591,15 @@ function armCap(R, j, jIn, depthK, outward) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-function torsoCap(j, up) {   // flat cap over a full torso ring (neck top / bottom cut)
-  const y = tRowY(j), v = new THREE.Vector3(), pos = [], idx = [], N = Math.round(360 / PSI_STEP);
+function torsoCap(j, up, depth = 0) {   // cap over a full torso ring (neck top flat; crotch as a shallow dome)
+  const y = tRowY(j), v = new THREE.Vector3(), ring = [], pos = [], idx = [], N = Math.round(360 / PSI_STEP), NR = depth ? 6 : 1;
   let cx = 0, cz = 0;
-  for (let i = 0; i < N; i++) { torsoPoint(-180 + i * PSI_STEP, y, v); pos.push(v.x, v.y, v.z); cx += v.x / N; cz += v.z / N; }
-  pos.push(cx, y * TP.len, cz);
-  for (let i = 0; i < N; i++) { const a = i, b = (i + 1) % N; up ? idx.push(N, a, b) : idx.push(N, b, a); }
+  for (let i = 0; i < N; i++) { torsoPoint(-180 + i * PSI_STEP, y, v); ring.push(v.clone()); cx += v.x / N; cz += v.z / N; }
+  for (let r = 0; r < NR; r++) { const a = r / NR * Math.PI / 2, sc = Math.cos(a), dy = Math.sin(a) * depth * (up ? 1 : -1); for (const q of ring) pos.push(cx + (q.x - cx) * sc, q.y + dy, cz + (q.z - cz) * sc); }
+  pos.push(cx, y * TP.len + depth * (up ? 1 : -1), cz);
+  const T = NR * N;
+  for (let r = 0; r < NR - 1; r++) for (let i = 0; i < N; i++) { const a = r * N + i, b = r * N + (i + 1) % N, c = a + N, d = b + N; up ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d); }
+  for (let i = 0; i < N; i++) { const a = (NR - 1) * N + i, b = (NR - 1) * N + (i + 1) % N; up ? idx.push(T, a, b) : idx.push(T, b, a); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
@@ -1440,7 +1612,8 @@ function rebuildMeshes() {
   for (const p of Object.values(PARTS)) { for (const c of p.caps) { bodyGroup.remove(c); c.geometry.dispose(); } p.caps = []; }
   const addCap = (part, g) => { const m = new THREE.Mesh(g, PARTS[part].capMat); bodyGroup.add(m); PARTS[part].caps.push(m); };
   for (const key of ['leftArm', 'rightArm']) { const R = REG[key]; addCap(key, armCap(R, 0, 4, 0.1, true)); const hc = new THREE.Mesh(armCap(R, NJ, NJ - 4, 0.32, false), PARTS[key].skinMat); bodyGroup.add(hc); PARTS[key].caps.push(hc); }
-  addCap('torso', torsoCap(0, true)); addCap('torso', torsoCap(NTJ, false));
+  for (const key of ['leftLeg', 'rightLeg']) { const R = REG[key]; addCap(key, armCap(R, 0, 4, 0.15, true)); const tc = new THREE.Mesh(armCap(R, NL, NL - 4, 0.3, false), PARTS[key].skinMat); bodyGroup.add(tc); PARTS[key].caps.push(tc); }
+  addCap('torso', torsoCap(0, true)); { const m = new THREE.Mesh(torsoCap(NTJ, false, 2.4), PARTS.torso.skinMat); bodyGroup.add(m); PARTS.torso.caps.push(m); }
   // centre the body in the scene; work out camera targets per area
   const box = new THREE.Box3();
   for (const R of Object.values(REG)) box.union(R.mesh.geometry.boundingBox);
@@ -1457,11 +1630,27 @@ function rebuildMeshes() {
     const ringC = (h) => { let jj = 0; while (jj < NJ && R.rowH[jj] < h) jj++; const c = new THREE.Vector3(); for (let i = 0; i < NI; i++) { const q = (jj * (NI + 1) + i) * 3; c.x += R.P[q] / NI; c.y += R.P[q + 1] / NI; c.z += R.P[q + 2] / NI; } return c.applyMatrix4(bodyGroup.matrixWorld); };
     R.forearm = ringC(36); R.hand = ringC(53).lerp(ringC(56), 0.0); R.hand.add(ringC(56).sub(ringC(46.5)).multiplyScalar(0.35));
   }
+  for (const R of [REG.leftLeg, REG.rightLeg]) {   // focus points: thigh, calf, foot
+    const ringC = (h) => { let jj = 0; while (jj < NL && R.rowH[jj] < h) jj++; const c = new THREE.Vector3(); for (let i = 0; i < NI; i++) { const q = (jj * (NI + 1) + i) * 3; c.x += R.P[q] / NI; c.y += R.P[q + 1] / NI; c.z += R.P[q + 2] / NI; } return c.applyMatrix4(bodyGroup.matrixWorld); };
+    R.thigh = ringC(24); R.calf = ringC(55); R.foot = ringC(LEG_ANKLE + BEND_NOM + 6);
+  }
   needsRender = true;
 }
 
 /* ---- camera presets per body area (directions point from target to camera) ---- */
 function presetsFor(R) {
+  if (R.kind === 'leg') {
+    const s = R.side;
+    return [
+      { key: 'front', label: 'Front', dir: [0.04 * s, 0.03, 1], exp: true },
+      { key: 'outer', label: 'Outer', dir: [1 * s, 0.03, 0.12], exp: true, def: true },
+      { key: 'inner', label: 'Inner', dir: [-0.86 * s, 0.0, 0.5], exp: true },
+      { key: 'rear', label: 'Rear', dir: [0.06 * s, 0.03, -1], exp: true },
+      { key: 'thigh', label: 'Thigh', dir: [0.55 * s, 0.05, 0.84], focus: 'thigh', span: 50 },
+      { key: 'calf', label: 'Calf', dir: [0.35 * s, 0.03, -0.94], focus: 'calf', span: 44, exp: true },
+      { key: 'foot', label: 'Foot', dir: [0.4 * s, 0.75, 0.55], focus: 'foot', span: 34, exp: true },
+    ];
+  }
   if (R.kind === 'arm') {
     const s = R.side;
     return [
@@ -1490,8 +1679,8 @@ function presetView(R, p, cam) {
   return { target, pos: target.clone().add(dir.multiplyScalar(fitDist(cam, R, p, dir))) };
 }
 function fitDist(cam, R, p, dir) {
-  const arm = R.kind === 'arm';
-  const h = p.span || R.size.y * (arm ? 1.06 : 1.1), w = p.span ? p.span * 0.7 : arm ? 30 : (Math.abs(dir.x) > 0.9 ? R.size.z + 14 : R.size.x * 1.15 + 10);
+  const limb = R.kind === 'arm' || R.kind === 'leg';
+  const h = p.span || R.size.y * (limb ? 1.05 : 1.1), w = p.span ? p.span * 0.7 : R.kind === 'arm' ? 30 : R.kind === 'leg' ? 40 : (Math.abs(dir.x) > 0.9 ? R.size.z + 14 : R.size.x * 1.15 + 10);
   const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
   return Math.max((h / 2) / Math.tan(vf / 2), (w / 2) / Math.tan(hf / 2)) + 6;
 }
@@ -1522,7 +1711,13 @@ function partOpacity(part, cam, target, regionKey) {
   if (part === A.part) return 1;
   if (!state.context) return 0;
   const d = cam.position.clone().sub(target).normalize();
-  if (A.kind === 'arm') return 1 - smooth(0.12, 0.42, -A.side * d.x) * (1 - smooth(0.6, 0.85, d.y));
+  const low = (f) => 1 - f * (1 - smooth(0.6, 0.85, d.y));
+  if (A.kind === 'arm') return low(smooth(0.12, 0.42, -A.side * d.x));
+  if (A.kind === 'leg') {
+    if (part === 'torso') return 1;
+    if (part === (A.side > 0 ? 'leftArm' : 'rightArm')) return low(smooth(0.35, 0.7, A.side * d.x));   // the hanging hand covers the outer thigh
+    return low(smooth(0.12, 0.42, -A.side * d.x));                                                     // other leg / arm block the inner leg
+  }
   if (part === 'leftArm') return 1 - smooth(0.8, 0.95, d.x);
   if (part === 'rightArm') return 1 - smooth(0.8, 0.95, -d.x);
   return 1;
@@ -1711,7 +1906,7 @@ function zoneAt(R, px, py) {
    ===================================================================== */
 function serialize() {
   return {
-    app: 'patchwork-planner', version: 2,
+    app: 'patchwork-planner', version: 3,
     settings: { skin: state.skin, skinDetail: state.skinDetail, body: { ...state.body }, region: state.region },
     layers: allLayers().map(([R, l]) => ({
       region: R.key, name: l.L.name, src: srcURLOf(l), paperCut: l.L.paperCut, blend: l.L.blend,
@@ -1734,9 +1929,12 @@ async function deserialize(data) {
     rebuildBody(true);
     const region = REG[S.region] ? S.region : 'leftArm';
     state.region = region;
-    const a8 = REG.leftArm.map(45, 8), dx = v1 ? a8.x - V1_ANCHOR.x : 0, dy = v1 ? a8.y - V1_ANCHOR.y : 0;   // v1 → v2 map frame
+    const a8 = REG.leftArm.map(45, 8), ver = data.version || 1;
     data.layers.forEach((L, n) => {
       const key = REG[L.region] ? L.region : 'leftArm';
+      let dx = 0, dy = 0;
+      if (v1) { dx = a8.x - V1_ANCHOR.x; dy = a8.y - V1_ANCHOR.y; }   // v1 → current left-arm frame
+      if (ver < 3 && key === 'back') dx = 150;                          // v2 back map was 150 px narrower on the left
       makeLayer(toSourceCanvas(imgs[n]), { region: key, name: L.name, srcURL: L.src, paperCut: L.paperCut, blend: L.blend, left: L.left + dx, top: L.top + dy, scale: L.scaleX, angle: L.angle, flipX: L.flipX, flipY: L.flipY, opacity: L.opacity, visible: L.visible });
     });
   } finally { loadingProject = false; }
