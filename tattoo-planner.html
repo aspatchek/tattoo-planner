@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16191e">
 <title>Left-Arm Patchwork Tattoo Layout Planner</title>
 <style>
   :root{
@@ -23,7 +24,7 @@
   button.on{background:#3a2e1a;border-color:var(--accent);color:var(--accent2)}
   button.icon{padding:4px 7px;min-width:28px}
   button:disabled{opacity:.4;cursor:default}
-  .app{display:grid;grid-template-rows:48px 1fr;height:100vh}
+  .app{display:grid;grid-template-rows:48px 1fr;height:100vh;height:100dvh}
   header{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
   header h1{font-size:14px;font-weight:650;margin:0;letter-spacing:.2px}
   header h1 small{color:var(--muted);font-weight:500;margin-left:8px}
@@ -86,6 +87,54 @@
   .seg button.on{background:#3a2e1a;color:var(--accent2)}
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;color:var(--muted);flex-direction:column;gap:10px}
   #loading.err{color:var(--danger)}
+  .more{display:contents}
+  .sml,.mob,#tabs,#pip,.selbar{display:none}
+  #wrap2d canvas{touch-action:none}
+
+  /* ---------------- phone / small-tablet layout ---------------- */
+  @media (max-width: 980px), (max-height: 520px) and (pointer: coarse) {
+    body{-webkit-tap-highlight-color:transparent}
+    .app{grid-template-rows:auto 1fr auto}
+    header{gap:6px;padding:6px 10px;padding-top:max(6px, env(safe-area-inset-top));min-height:50px;position:relative}
+    header h1{font-size:14px;white-space:nowrap}
+    header h1 small,.lgl,.tip,.bar .title{display:none}
+    .sml{display:inline}
+    .mob{display:inline-block}
+    button{padding:8px 11px}
+    .bar button{padding:7px 10px;font-size:13px}
+    .more{display:none;position:absolute;top:calc(100% - 4px);right:8px;z-index:30;flex-direction:column;gap:4px;
+      background:var(--panel);border:1px solid var(--line2);border-radius:10px;padding:6px;min-width:200px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+    .more.open{display:flex}
+    .more button{text-align:left;padding:10px 12px}
+    main{display:block;position:relative;min-height:0}
+    main>aside,main>.pane{position:absolute;inset:0;display:none;border:0}
+    main>.pane+.pane{border:0}
+    body[data-tab=map] #pane2d,body[data-tab="3d"] #pane3d{display:flex}
+    body[data-tab=layers] main>aside{display:block}
+    aside{padding-bottom:20px}
+    .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .bar::-webkit-scrollbar{display:none}
+    .bar .sp{min-width:6px}
+    #tabs{display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+    #tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:12px 0 11px;color:var(--muted);font-weight:650;font-size:13px}
+    #tabs button.on{color:var(--accent2);box-shadow:inset 0 2px 0 var(--accent)}
+    #tabs .count{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--line2);color:var(--text);font-size:11px;line-height:18px}
+    #pip{display:block;position:absolute;right:10px;top:10px;width:31%;max-width:180px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;
+      border:1px solid var(--line2);box-shadow:0 8px 24px rgba(0,0,0,.55);background:#1a1d22;z-index:4;cursor:pointer}
+    #pip canvas{pointer-events:none}
+    #pip::after{content:"3D ⤢";position:absolute;left:6px;bottom:5px;font-size:11px;font-weight:650;color:#fff;background:rgba(0,0,0,.45);padding:1px 6px;border-radius:6px}
+    .selbar.show{display:flex;position:absolute;left:8px;right:8px;bottom:8px;z-index:4;gap:6px;align-items:center;
+      background:rgba(22,25,30,.94);border:1px solid var(--line2);border-radius:12px;padding:6px 6px 6px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+    .selbar .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+    .selbar button{padding:8px 10px}
+    #help .card{margin:12px;padding:16px 18px}
+    #toast{bottom:calc(70px + env(safe-area-inset-bottom))}
+  }
+  @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
+    #pip{width:auto;height:56%;max-width:none}
+    .selbar.show{right:auto;width:62%}
+    #tabs button{padding:8px 0}
+  }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/fabric@5.3.0/dist/fabric.min.js"></script>
 <script type="importmap">
@@ -99,17 +148,21 @@
 <div id="loading">Loading 3D engine…<small>(Three.js and Fabric.js load from a CDN, so an internet connection is needed)</small></div>
 <div class="app">
   <header>
-    <h1>Patchwork Layout Planner <small>Left arm · shoulder to upper forearm</small></h1>
+    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Left arm · shoulder to upper forearm</small></h1>
     <div class="sp"></div>
-    <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references (or drag them onto the page)">+ Add images</button>
+    <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references (or drag them onto the page)">+ Add<span class="lgl"> images</span></button>
     <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
-    <button id="btnStarters" title="Re-add the four placeholder designs">Starter shapes</button>
-    <button id="btnClear" title="Remove every layer">Clear</button>
-    <button id="btnSave" title="Save the layout (images included) to a .json file">Save</button>
-    <button id="btnOpen" title="Open a saved .json layout">Open</button>
+    <div class="more" id="more">
+      <button id="btnStarters" title="Re-add the four placeholder designs">Starter shapes</button>
+      <button id="btnClear" title="Remove every layer">Clear</button>
+      <button id="btnSave" title="Save the layout (images included) to a .json file">Save<span class="sml"> layout (.json)</span></button>
+      <button id="btnOpen" title="Open a saved .json layout">Open<span class="sml"> layout…</span></button>
+      <button id="btnHelp2" class="sml" title="Help">Help</button>
+    </div>
     <input id="projIn" type="file" accept=".json,application/json" hidden>
-    <button id="btnExport" class="primary" title="Download a multi-angle placement sheet for your artist">Export artist sheet</button>
-    <button id="btnHelp" class="ghost icon" title="Help">?</button>
+    <button id="btnExport" class="primary" title="Download a multi-angle placement sheet for your artist">Export<span class="lgl"> artist sheet</span></button>
+    <button id="btnHelp" class="ghost icon lgl" title="Help">?</button>
+    <button id="btnMore" class="icon mob" title="More" aria-label="More actions">⋯</button>
   </header>
   <main>
     <aside>
@@ -171,7 +224,11 @@
         <button id="z2Fit" title="Fit map to pane">Fit</button>
       </div>
       <div id="wrap2d"><canvas id="fab"></canvas><div id="drop">Drop images to add them as tattoo layers</div>
-        <div class="tip">Drag · corner = scale · top knob = rotate · wheel = zoom · Alt/Space-drag = pan</div></div>
+        <div class="tip">Drag · corner = scale · top knob = rotate · wheel = zoom · drag empty space to pan</div>
+        <div id="pip" title="Open the 3D view"></div>
+        <div class="selbar" id="selbar"><span class="nm" id="selName"></span>
+          <button id="sEdit">Edit</button><button id="sFlip" title="Flip horizontally">⇋</button><button id="sDup" title="Duplicate">Copy</button><button id="sDel" title="Delete" style="color:var(--danger)">✕</button></div>
+      </div>
     </section>
 
     <section class="pane" id="pane3d">
@@ -189,6 +246,7 @@
       <div id="wrap3d"><div class="tip">Left-drag orbit · right-drag pan · wheel zoom</div></div>
     </section>
   </main>
+  <nav id="tabs"><button data-tab="map">Map</button><button data-tab="3d">3D</button><button data-tab="layers">Layers<span class="count" id="layerCount">0</span></button></nav>
 </div>
 <div id="toast"></div>
 <div id="help"><div class="card">
@@ -201,7 +259,13 @@
     <li><b>Blend: Multiply</b> (default) lets white vanish into the skin. <b>Normal</b> knocks white out to transparency, so ink covers whatever layer is below it and layer order matters.</li>
     <li><b>Replace image…</b> keeps a placeholder's position, size and rotation and swaps in your own picture.</li>
     <li><b>Export artist sheet</b> downloads one PNG with the Front, Outer, Inner and Rear renders, the flat map with zones, and a size legend.</li>
-    <li>Your layout autosaves in this browser. Use <b>Save</b> and <b>Open</b> to move it between machines.</li>
+    <li>Your layout autosaves in this browser. Use <b>Save</b> and <b>Open</b> to move it between devices, for example from your laptop to your phone.</li>
+  </ul>
+  <h3>On a phone</h3>
+  <ul>
+    <li>Use the tabs at the bottom to switch between <b>Map</b>, <b>3D</b> and <b>Layers</b>. The small 3D preview on the map updates as you move designs; tap it to open the full 3D view.</li>
+    <li>One finger drags a design, or pans the map if you start on empty skin. Pinch to zoom the map. In 3D, one finger orbits and two fingers zoom and pan.</li>
+    <li>Tap <b>Edit</b> on the bar at the bottom of the map to change ink weight, paper cutout, size or rotation.</li>
   </ul>
   <h3>Shortcuts</h3>
   <ul>
@@ -223,6 +287,9 @@ if (!window.fabric) { const l = document.getElementById('loading'); l.classList.
    Small math helpers
    ===================================================================== */
 const D2R = Math.PI / 180;
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const SMALL_DEVICE = COARSE && Math.min(screen.width, screen.height) <= 820;
+const MOBILE_MQ = matchMedia('(max-width: 980px), (max-height: 520px) and (pointer: coarse)');
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
@@ -569,14 +636,14 @@ function drawOverlay(ctx, mode) {
     ctx.fillStyle = screen ? 'rgba(255,255,255,0.5)' : 'rgba(40,40,40,0.6)'; ctx.fillText('▲ top of shoulder (acromion)', top.x, top.y - 22); ctx.restore();
   }
 }
-const overlayScreen = mkCanvas(DW, DH), overlayTex = mkCanvas(DW, DH), overlayPrint = mkCanvas(DW, DH);
+const overlayScreen = mkCanvas(DW, DH), overlayTex = mkCanvas(DW, DH);
 
 /* =====================================================================
    Fabric 2D editor
    ===================================================================== */
 fabric.Object.prototype.set({
   transparentCorners: false, cornerColor: '#f0b35a', cornerStrokeColor: '#1b1408', borderColor: '#f0b35a',
-  cornerStyle: 'circle', cornerSize: 13, borderScaleFactor: 1.6, padding: 2,
+  cornerStyle: 'circle', cornerSize: COARSE ? 20 : 13, touchCornerSize: 36, borderScaleFactor: 1.6, padding: 2,
 });
 const fcanvas = new fabric.Canvas('fab', {
   preserveObjectStacking: true, uniformScaling: true, skipOffscreen: false, selection: false,
@@ -604,7 +671,15 @@ function fit2d() {
   fitZoom = Math.min((w - 2 * pad) / DW, (h - 2 * pad) / DH);
   fcanvas.setViewportTransform([fitZoom, 0, 0, fitZoom, (w - DW * fitZoom) / 2, (h - DH * fitZoom) / 2]);
 }
-function resize2d() { fcanvas.setDimensions({ width: wrap2d.clientWidth, height: wrap2d.clientHeight }); fit2d(); }
+let lastW2 = 0, lastH2 = 0;
+function resize2d() {
+  const w = wrap2d.clientWidth, h = wrap2d.clientHeight;
+  if (!w || !h) return;                      // hidden tab
+  const first = !lastW2; lastW2 = w; lastH2 = h;
+  const z = fcanvas.getZoom(), wasFit = first || Math.abs(z - fitZoom) < 1e-6;
+  fcanvas.setDimensions({ width: w, height: h });
+  if (wasFit) fit2d(); else { fitZoom = Math.min((w - 36) / DW, (h - 36) / DH); fcanvas.requestRenderAll(); }
+}
 function zoomBy(f, pt) {
   const z = clamp(fcanvas.getZoom() * f, fitZoom * 0.5, fitZoom * 8);
   pt = pt || new fabric.Point(fcanvas.getWidth() / 2, fcanvas.getHeight() / 2);
@@ -614,17 +689,46 @@ fcanvas.on('mouse:wheel', (opt) => {
   const e = opt.e; e.preventDefault(); e.stopPropagation();
   zoomBy(Math.pow(0.999, e.deltaY), new fabric.Point(e.offsetX, e.offsetY));
 });
-let panning = null, spaceDown = false;
+let panning = null, spaceDown = false, pinch = null, pinchLock = false;
+const xy = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
 fcanvas.on('mouse:down', (opt) => {
-  const e = opt.e;
-  if (e.altKey || spaceDown || e.button === 1) { panning = { x: e.clientX, y: e.clientY }; fcanvas.discardActiveObject(); fcanvas.defaultCursor = 'grabbing'; }
+  const e = opt.e, p = xy(e);
+  if (e.altKey || spaceDown || e.button === 1 || !opt.target) {
+    panning = { x: p.clientX, y: p.clientY };
+    if (opt.target) fcanvas.discardActiveObject();
+    fcanvas.defaultCursor = 'grabbing';
+  }
 });
 fcanvas.on('mouse:move', (opt) => {
-  if (!panning) return;
-  const e = opt.e, v = fcanvas.viewportTransform;
-  v[4] += e.clientX - panning.x; v[5] += e.clientY - panning.y; panning = { x: e.clientX, y: e.clientY };
+  if (!panning || pinchLock) return;
+  const p = xy(opt.e), v = fcanvas.viewportTransform;
+  v[4] += p.clientX - panning.x; v[5] += p.clientY - panning.y; panning = { x: p.clientX, y: p.clientY };
   fcanvas.setViewportTransform(v);
 });
+// Two-finger pinch-zoom/pan on the map. Captured before Fabric sees it, so a pinch never drags a design.
+{
+  const mid = (a, b) => { const r = fcanvas.upperCanvasEl.getBoundingClientRect(); return new fabric.Point((a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top); };
+  const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  const opts = { capture: true, passive: false };
+  wrap2d.addEventListener('touchstart', (e) => {
+    if (e.touches.length < 2) return;
+    e.preventDefault(); e.stopPropagation();
+    const [a, b] = e.touches;
+    pinch = { d: dist(a, b), m: mid(a, b), z: fcanvas.getZoom() }; pinchLock = true; panning = null;
+  }, opts);
+  wrap2d.addEventListener('touchmove', (e) => {
+    if (!pinchLock) return;
+    e.preventDefault(); e.stopPropagation();          // keep Fabric from dragging during/after a pinch
+    if (!pinch || e.touches.length < 2) return;
+    const [a, b] = e.touches, m = mid(a, b);
+    fcanvas.zoomToPoint(m, clamp(pinch.z * dist(a, b) / pinch.d, fitZoom * 0.5, fitZoom * 10));
+    const v = fcanvas.viewportTransform; v[4] += m.x - pinch.m.x; v[5] += m.y - pinch.m.y; fcanvas.setViewportTransform(v);
+    pinch.m = m;
+  }, opts);
+  const end = (e) => { if (e.touches.length < 2) pinch = null; if (e.touches.length === 0) pinchLock = false; };
+  wrap2d.addEventListener('touchend', end, { capture: true });
+  wrap2d.addEventListener('touchcancel', end, { capture: true });
+}
 fcanvas.on('mouse:up', () => { panning = null; fcanvas.defaultCursor = 'default'; });
 
 // ---- Shift-snap rotation ----
@@ -634,7 +738,7 @@ fcanvas.on('object:rotating', (opt) => { if (opt.e.shiftKey) opt.target.set('ang
    Texture pipeline: render the Fabric scene (without controls) into a
    dedicated canvas → THREE.CanvasTexture.
    ===================================================================== */
-const TEX_SCALE = 1;
+const TEX_SCALE = SMALL_DEVICE ? 0.6 : 1;   // lighter texture uploads on phones
 const texCanvas = mkCanvas(Math.round(DW * TEX_SCALE), Math.round(DH * TEX_SCALE));
 const texCtx = texCanvas.getContext('2d');
 let texDirty = true, rendering = false;
@@ -773,7 +877,7 @@ async function addFiles(files, at) {
       n++;
     } catch (err) { console.error(err); toast(`Couldn't read ${f.name}`); }
   }
-  if (last) { fcanvas.setActiveObject(last); fcanvas.requestRenderAll(); }
+  if (last) { fcanvas.setActiveObject(last); fcanvas.requestRenderAll(); if (MOBILE_MQ.matches) setTab('map'); }
   syncUI(); scheduleSave();
   if (n) toast(`Added ${n} layer${n > 1 ? 's' : ''}`);
 }
@@ -969,6 +1073,7 @@ function addStarters() {
    Three.js scene
    ===================================================================== */
 const wrap3d = document.getElementById('wrap3d');
+let needsRender = true;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1133,7 +1238,7 @@ function goPreset(name, instant) {
   const target = p.target.clone();
   const pos = target.clone().add(dir.multiplyScalar(fitDist(camera, p.dist)));
   document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === name));
-  if (instant) { camera.position.copy(pos); controls.target.copy(target); controls.update(); return; }
+  if (instant) { camera.position.copy(pos); controls.target.copy(target); controls.update(); needsRender = true; return; }
   // tween along a sphere-ish path around the target
   const fromT = controls.target.clone(), fromP = camera.position.clone();
   const fromOff = fromP.clone().sub(fromT), toOff = pos.clone().sub(target);
@@ -1163,9 +1268,19 @@ function applyTorso(cam, target) {
   torso.visible = o > 0.02; torsoMat.opacity = o; torsoMat.transparent = o < 0.999; torsoMat.depthWrite = o > 0.6;
 }
 
+const pip = document.getElementById('pip');
+function placeRenderer() {
+  const inPip = MOBILE_MQ.matches && document.body.dataset.tab === 'map';
+  const host = inPip ? pip : wrap3d;
+  if (renderer.domElement.parentNode !== host) host.prepend(renderer.domElement);
+  controls.enabled = !inPip;
+  resize3d();
+}
 function resize3d() {
-  const w = wrap3d.clientWidth, h = wrap3d.clientHeight;
-  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  const host = renderer.domElement.parentNode || wrap3d;
+  const w = host.clientWidth, h = host.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); needsRender = true;
 }
 function syncLights(cam) { lightRig.quaternion.copy(cam.quaternion); lightRig.position.copy(cam.position); }
 
@@ -1174,11 +1289,16 @@ function updateTexture() {
   armTex.needsUpdate = true;
   texDirty = false;
 }
+// render on demand: only when the camera, texture, size or materials changed (saves battery on phones)
 function loop(now) {
   requestAnimationFrame(loop);
-  if (texDirty) updateTexture();
-  stepTween(now);
-  controls.update();
+  const host = renderer.domElement.parentNode;
+  if (!host || !host.clientWidth) return;      // 3D not on screen (phone tab): skip work, texture stays dirty
+  if (texDirty) { updateTexture(); needsRender = true; }
+  if (camTween) { stepTween(now); needsRender = true; }
+  if (controls.update()) needsRender = true;
+  if (!needsRender) return;
+  needsRender = false;
   syncLights(camera);
   applyTorso(camera);
   renderer.render(scene, camera);
@@ -1230,6 +1350,7 @@ async function exportSheet() {
   scene.background = BG3D;
   renderer.setPixelRatio(oldPR); renderer.setSize(oldSize.x, oldSize.y, false);
   // flat map with zones
+  const overlayPrint = mkCanvas(DW, DH);
   drawOverlay(overlayPrint.getContext('2d'), 'print');
   const ovPrintImg = new fabric.Image(overlayPrint, { left: 0, top: 0, objectCaching: false });
   const mapC = mkCanvas(DW, DH);
@@ -1259,10 +1380,18 @@ async function exportSheet() {
     x.fillText(`${l.L.name}  —  ${wcm.toFixed(1)} × ${hcm.toFixed(1)} cm  ·  rotated ${Math.round(((l.angle + 180) % 360) - 180)}°${l.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(l.opacity * 100)}%${zone ? '  ·  centre in ' + zone : ''}`, PAD + 56, y + 32);
   });
   if (prevActive) fcanvas.setActiveObject(prevActive);
-  texDirty = true; fcanvas.requestRenderAll();
-  out.toBlob((blob) => {
+  texDirty = true; needsRender = true; fcanvas.requestRenderAll();
+  const name = `tattoo-placement-${new Date().toISOString().slice(0, 10)}.png`;
+  out.toBlob(async (blob) => {
+    // phones: offer the share sheet (Messages, mail, Instagram…); fall back to a normal download
+    if (COARSE && navigator.canShare) {
+      try {
+        const file = new File([blob], name, { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Tattoo placement reference' }); toast('Artist sheet ready'); return; }
+      } catch (err) { if (err && err.name === 'AbortError') return; }
+    }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = `tattoo-placement-${new Date().toISOString().slice(0, 10)}.png`; a.click();
+    a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('Artist sheet downloaded');
   }, 'image/png');
@@ -1323,7 +1452,7 @@ function buildSwatches() {
   for (const c of SKINS) { const d = document.createElement('div'); d.className = 'sw' + (c === state.skin ? ' sel' : ''); d.style.background = c; d.title = c; d.onclick = () => setSkin(c); box.appendChild(d); }
   const pick = document.createElement('input'); pick.type = 'color'; pick.value = state.skin; pick.title = 'Custom skin tone'; pick.oninput = () => setSkin(pick.value); box.appendChild(pick);
 }
-function setSkin(c) { state.skin = c; capMat.color.set(c).multiplyScalar(0.86); torsoMat.color.set(c); buildSwatches(); refreshSkin(); scheduleSave(); }
+function setSkin(c) { needsRender = true; state.skin = c; capMat.color.set(c).multiplyScalar(0.86); torsoMat.color.set(c); buildSwatches(); refreshSkin(); scheduleSave(); }
 function applySettingsUI() {
   capMat.color.set(state.skin).multiplyScalar(0.86); torsoMat.color.set(state.skin); buildSwatches();
   $('skinDetail').value = Math.round(state.skinDetail * 100); $('skinDetailV').textContent = Math.round(state.skinDetail * 100) + '%';
@@ -1351,6 +1480,9 @@ function syncUI() {
     bDel.onclick = (e) => { e.stopPropagation(); removeLayer(l); };
     ul.appendChild(li);
   }
+  $('layerCount').textContent = ls.length;
+  $('selbar').classList.toggle('show', !!act);
+  if (act) $('selName').textContent = act.L.name;
   // properties
   const p = $('props');
   if (!act) { p.hidden = true; return; }
@@ -1430,7 +1562,7 @@ $('help').onclick = (e) => { if (e.target.id === 'help') $('help').classList.rem
 $('tZones').onclick = (e) => { state.zones2d = !state.zones2d; e.target.classList.toggle('on', state.zones2d); refreshOverlays(); };
 $('tGrid').onclick = (e) => { state.grid = !state.grid; e.target.classList.toggle('on', state.grid); refreshOverlays(); };
 $('tZones3d').onclick = (e) => { state.zones3d = !state.zones3d; e.target.classList.toggle('on', state.zones3d); texDirty = true; };
-$('tTorso').onclick = (e) => { state.torso = !state.torso; e.target.classList.toggle('on', state.torso); };
+$('tTorso').onclick = (e) => { needsRender = true; state.torso = !state.torso; e.target.classList.toggle('on', state.torso); };
 $('z2In').onclick = () => zoomBy(1.25); $('z2Out').onclick = () => zoomBy(0.8); $('z2Fit').onclick = () => fit2d();
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => goPreset(b.dataset.cam));
 
@@ -1472,9 +1604,27 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceDown = false; });
 
+// phone tabs / menu / selection bar
+function setTab(t) {
+  document.body.dataset.tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  placeRenderer();
+  if (t === 'map') requestAnimationFrame(resize2d);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+pip.onclick = () => setTab('3d');
+$('btnMore').onclick = (e) => { e.stopPropagation(); $('more').classList.toggle('open'); };
+document.addEventListener('click', (e) => { if (!e.target.closest('#more')) $('more').classList.remove('open'); else if (e.target.closest('button')) $('more').classList.remove('open'); });
+$('btnHelp2').onclick = () => $('help').classList.add('show');
+$('sEdit').onclick = () => { setTab('layers'); requestAnimationFrame(() => $('props').scrollIntoView({ block: 'start', behavior: 'smooth' })); };
+$('sFlip').onclick = () => withActive(a => a.set('flipX', !a.flipX));
+$('sDup').onclick = () => duplicate();
+$('sDel').onclick = () => { const a = active(); if (a) removeLayer(a); };
+MOBILE_MQ.addEventListener('change', () => placeRenderer());
+
 // layout
 const ro = new ResizeObserver(() => { resize2d(); resize3d(); });
-ro.observe(wrap2d); ro.observe(wrap3d);
+ro.observe(wrap2d); ro.observe(wrap3d); ro.observe(pip);
 
 /* =====================================================================
    Boot
@@ -1482,6 +1632,7 @@ ro.observe(wrap2d); ro.observe(wrap3d);
 (async function boot() {
   paintSkin();
   refreshOverlays();
+  setTab('map');
   resize2d(); resize3d();
   goPreset('outer', true);
   applySettingsUI();
