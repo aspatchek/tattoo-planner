@@ -50,15 +50,25 @@
   .btns button{flex:1}
   .hint{color:var(--dim);font-size:12px;margin-top:6px}
   #layers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  #stencils{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
   #layers li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px;border:1px solid transparent;background:var(--panel2);cursor:pointer}
+  #stencils li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:7px;border:1px solid transparent;background:var(--panel2);cursor:pointer}
   #layers li:hover{border-color:var(--line2)}
+  #stencils li:hover{border-color:var(--line2)}
   #layers li.sel{border-color:var(--accent);background:#2a2418}
+  #stencils li.sel{border-color:var(--accent);background:#2a2418}
   #layers li .th{width:38px;height:38px;border-radius:5px;background:#fff center/contain no-repeat;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+  #stencils li .th{width:38px;height:38px;border-radius:5px;background:#fff center/contain no-repeat;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
   #layers li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #stencils li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #layers li .nm small{display:block;color:var(--dim);font-size:11px}
+  #stencils li .nm small{display:block;color:var(--dim);font-size:11px}
   #layers li button{padding:2px 6px;background:transparent;border-color:transparent;color:var(--muted)}
+  #stencils li button{padding:2px 6px;background:transparent;border-color:transparent;color:var(--muted)}
   #layers li button:hover{color:var(--text);border-color:var(--line2)}
+  #stencils li button:hover{color:var(--text);border-color:var(--line2)}
   #layers li.hidden .th,#layers li.hidden .nm{opacity:.35}
+  #stencils li.hidden .th,#stencils li.hidden .nm{opacity:.35}
   .empty{color:var(--dim);font-size:12px;padding:8px 2px}
   #props[hidden]{display:none}
   .pane{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
@@ -98,6 +108,18 @@
   #regions .hintx{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap;padding-left:12px}
   .row .end{color:var(--dim);font-size:11px}
   .presets{display:contents}
+  #regions [data-region=across]{border:1px dashed var(--line2);margin-left:8px}
+  #regions [data-region=across].on{border-style:solid;border-color:var(--accent)}
+  .banner{display:none;padding:8px 12px;background:#2a2418;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5}
+  .banner em{display:block;color:var(--muted);font-style:normal}
+  body.across .banner{display:block}
+  body.across .maponly{display:none!important}
+  body.across main{grid-template-columns:300px 1fr}
+  body.across #pane2d{display:none}
+  #acrossInfo{display:none;padding:22px;max-width:520px;line-height:1.5}
+  #acrossInfo h3{margin:0 0 8px}
+  #acrossInfo .note{color:var(--muted)}
+  #stencils .th{background-color:#fff}
   .morebody summary{cursor:pointer;color:var(--muted);margin:10px 0 4px;font-weight:600}
   .morebody summary:hover{color:var(--text)}
   @media (max-width: 1500px) and (min-width: 981px) { #pane3d .bar{gap:4px;padding:7px 8px} #pane3d .bar button{padding:5px 7px} #pane3d .bar .title{display:none} }
@@ -110,6 +132,9 @@
     .app{grid-template-rows:auto auto 1fr auto}
     #regions{padding:6px 8px}
     #regions button{padding:7px 11px}
+    body.across[data-tab=map] #pane2d{display:flex}
+    body.across #pane2d .bar,body.across #wrap2d{display:none}
+    body.across #acrossInfo{display:block}
     header{gap:6px;padding:6px 10px;padding-top:max(6px, env(safe-area-inset-top));min-height:50px;position:relative}
     header h1{font-size:14px;white-space:nowrap}
     header h1 small,.lgl,.tip,.bar .title{display:none}
@@ -186,6 +211,7 @@
     <button data-region="back">Back<span class="count"></span></button>
     <button data-region="leftLeg"><span class="lgl">Left leg</span><span class="sml">L leg</span><span class="count"></span></button>
     <button data-region="rightLeg"><span class="lgl">Right leg</span><span class="sml">R leg</span><span class="count"></span></button>
+    <button data-region="across" title="Designs placed straight onto the 3D body, so they can run across the shoulder, hip and other joints"><span class="lgl">Across body parts</span><span class="sml">Across</span><span class="count"></span></button>
     <span class="hintx lgl">Tip: click a body part in the 3D view to jump to its map</span>
   </nav>
   <main>
@@ -204,7 +230,7 @@
         <div class="row"><label>Name</label><input id="pName" type="text"></div>
         <div class="row"><label title="Opacity of the ink: 100% = packed black, lower previews lighter shading">Ink weight</label><input id="pOpacity" type="range" min="5" max="100"><span class="val" id="pOpacityV"></span></div>
         <div class="row"><label title="Luminance threshold: anything lighter than this is treated as paper and drops out completely. Ramps smoothly so edges don't halo.">Paper cutout</label><input id="pPaper" type="range" min="0" max="100"><span class="val" id="pPaperV"></span></div>
-        <div class="row"><label title="Multiply: white vanishes into the skin (recommended). Normal: white knocked out to transparency, ink covers layers below.">Blend</label>
+        <div class="row maponly"><label title="Multiply: white vanishes into the skin (recommended). Normal: white knocked out to transparency, ink covers layers below.">Blend</label>
           <div class="seg" id="pBlend"><button data-v="multiply">Multiply</button><button data-v="source-over">Normal</button></div></div>
         <div class="row"><label>Rotation</label><input id="pAngle" type="range" min="-180" max="180" step="1"><span class="val" id="pAngleV"></span></div>
         <div class="row"><label>Width (cm)</label><input id="pWidth" type="number" min="0.5" max="80" step="0.1"><span class="hint" id="pHeight" style="margin:0"></span></div>
@@ -213,7 +239,7 @@
           <button id="pFlipV" title="Mirror vertically">⇵ Flip V</button>
           <button id="pDup" title="Duplicate (Ctrl/Cmd+D)">Duplicate</button>
         </div>
-        <div class="row"><label>Layer order</label>
+        <div class="row maponly"><label>Layer order</label>
           <div class="seg" style="flex:1;display:flex">
             <button id="pFront" style="flex:1;padding:5px 4px" title="Bring to front">Top</button>
             <button id="pUp" style="flex:1" title="Bring forward (])">↑</button>
@@ -263,6 +289,11 @@
         <button class="icon" id="z2In" title="Zoom in">+</button>
         <button id="z2Fit" title="Fit map to pane">Fit</button>
       </div>
+      <div id="acrossInfo"><h3>Across body parts</h3>
+        <p>Designs on this tab are placed directly on the 3D body instead of on a flat map, so they can run across the shoulder, hip and other joints.</p>
+        <p>Open the 3D view, then drag a design to move it. Change its size, rotation and ink under Layers.</p>
+        <p class="note">They can't wrap all the way round an arm or leg the way designs on the arm and leg tabs can.</p>
+        <button class="primary" id="go3d">Open the 3D view</button></div>
       <div id="wrap2d"><canvas id="fab"></canvas><div id="drop">Drop images to add them to this body area</div>
         <div class="tip">Drag · corner = scale · top knob = rotate · wheel = zoom · drag empty space to pan</div>
         <div id="pip" title="Open the 3D view"></div>
@@ -274,11 +305,14 @@
     <section class="pane" id="pane3d">
       <div class="bar">
         <span class="title">3D</span>
+        <button data-cam="whole" id="camWhole" title="Step back and see the whole body (key 0)">Whole body</button>
         <span id="presets" class="presets"></span>
         <span class="sp"></span>
-        <button id="tContext" class="on" title="Show the rest of the body for context (parts that block the view fade out automatically)">Body</button>
+        <button id="tContext" class="on" title="Show the rest of the body for context (parts that block the view fade out automatically)">Other parts</button>
         <button id="tZones3d" title="Paint the zone guides onto the 3D body">3D zones</button>
       </div>
+      <div id="acrossBanner" class="banner"><b>Across body parts:</b> these designs sit directly on the 3D body, so they can run over the shoulder, hip and other joints. <span class="lgl">Drag a design to move it · wheel over it to resize · Shift+wheel to rotate · drag anywhere else to turn the view.</span><span class="sml">Drag a design to move it · drag elsewhere to turn the view · size and rotation are under Layers.</span>
+        <em>They can't wrap all the way round an arm or leg the way designs on the arm and leg tabs can, so use those tabs for bands and sleeves.</em></div>
       <div id="wrap3d"><div class="tip">Left-drag orbit · right-drag pan · wheel zoom · click a body part to edit its map</div></div>
     </section>
   </main>
@@ -295,6 +329,7 @@
     <li><b>Leg maps</b> run from the hip to the toes: inner thigh, front, outer and back of the thigh, knee, shin and calf, then round the heel onto the top of the foot. The five strips under the foot are the toes, top side up. The shaded band at the top sits inside the hip and can't be seen.</li>
     <li><b>Chest &amp; stomach map</b>: the front plus both sides, so rib pieces stay whole. <b>Back map</b>: shoulder blades, spine, lower back and back of the neck. The two meet at side seams running under the arms. Shaded areas on the torso maps are hidden under the arms.</li>
     <li><b>Designs flow over seams and joints.</b> A design that runs off the edge of an arm or leg map carries on from the opposite edge, and one that crosses a side seam carries on onto the other torso map. One that runs into the shaded (hidden) part of a map at the shoulder, hip, knuckles or toe line carries on onto the neighbouring map. The carried-over part shows faintly on the other map; edit it on its home map. <b>Move to</b> sends a design to another area.</li>
+    <li><b>Across body parts</b> (the last tab) is for pieces that run across a joint, like a shoulder piece flowing onto the chest and back, or a hip piece running onto the thigh. Designs there are placed straight onto the 3D body instead of a flat map. Drag a design on the 3D view to move it; it's laid on the skin as seen from your current viewing angle. Wheel over it resizes, Shift+wheel rotates. To bring a design over from an arm, leg or torso tab, select it and use <b>Move to</b>: it keeps its spot, size and rotation. These designs can't wrap all the way round an arm or leg, so keep bands and sleeves on the normal tabs.</li>
     <li><b>Body</b> settings change the 3D model: shape, height, muscle, body fat and the upper-arm measurement, plus shoulders, chest/bust, waist, belly, hips, glutes, thighs, calves and leg length under <i>More shape adjustments</i>. Designs keep their size in cm when the body changes.</li>
     <li><b>Ink weight</b> previews packed black against lighter shading. <b>Paper cutout</b> removes the paper colour. <b>Blend: Multiply</b> lets white vanish; <b>Normal</b> knocks white out so ink covers the layers below.</li>
     <li><b>Export artist sheet</b> makes one PNG with 3D views, the flat map and a size list for every area that has designs.</li>
@@ -310,7 +345,7 @@
   <ul>
     <li><kbd>Del</kbd>/<kbd>Backspace</kbd> delete · <kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd> duplicate · <kbd>H</kbd> flip · <kbd>[</kbd>/<kbd>]</kbd> send back / bring forward</li>
     <li>Arrow keys nudge 1 mm (<kbd>Shift</kbd> = 1 cm) · <kbd>Shift</kbd> while rotating snaps to 15°</li>
-    <li><kbd>1</kbd>–<kbd>7</kbd> camera presets for the current area</li>
+    <li><kbd>0</kbd> whole body · <kbd>1</kbd>–<kbd>7</kbd> camera presets for the current area</li>
   </ul>
   <div style="text-align:right;margin-top:10px"><button class="primary" id="helpClose">Got it</button></div>
 </div></div>
@@ -356,7 +391,7 @@ const pxToCm = px => px / PX_PER_CM;
 const state = {
   skin: '#d9a77f', skinDetail: 0.45, zones2d: true, grid: false, zones3d: false, context: true,
   body: null,   // see BODY_DEFAULTS
-  region: 'leftArm', preset: null,
+  region: 'leftArm', preset: null, across: false,
 };
 // shape: 0 masculine → 1 feminine · build = muscle · fat · height in cm (0 = auto) · armCirc in cm (0 = auto) · the rest 0…1, 0.5 = typical
 const BODY_DEFAULTS = { shape: 0, build: 0.5, fat: 0.5, height: 0, armCirc: 0, shoulders: 0.5, chest: 0.5, waist: 0.5, belly: 0.5, hips: 0.5, glutes: 0.5, thighs: 0.5, calves: 0.5, legLen: 0.5 };
@@ -1224,6 +1259,10 @@ function refreshSpill(rec) {
 }
 function drawIncoming(ctx, R, alpha) {
   if (R.kind === 'torso') drawPanelCross(ctx, R, alpha); else drawSeamWraps(ctx, R, alpha);
+  if (RENDER_MODE !== 'tex' && R.stencilCanvas) {   // stencil ink (the 3D material applies it directly, so not in 'tex' mode)
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(R.stencilCanvas, 0, 0, R.DW, R.DH); ctx.restore();
+  }
   for (const rec of SPILLS) {
     if (rec.B !== R.key) continue;
     if (rec.dirty) refreshSpill(rec);
@@ -1579,6 +1618,7 @@ function reprocess(img) {
 }
 async function fileToCanvas(file) { const bmp = await createImageBitmap(file); const c = toSourceCanvas(bmp); bmp.close && bmp.close(); return c; }
 async function addFiles(files, at) {
+  if (state.across) return addSpanningFiles(files);
   const list = [...files].filter(f => /^image\//.test(f.type));
   if (!list.length) { toast('Only PNG, JPG, WebP or GIF images can be added.'); return; }
   let n = 0, last = null; const R = curR();
@@ -1825,6 +1865,15 @@ const lightRig = new THREE.Group(); scene.add(lightRig);
 for (const [c, i, p] of [[0xfff1e4, 2.1, [60, 80, 90]], [0xdfe8ff, 0.7, [-80, 10, 50]], [0xffe2cc, 1.1, [30, 40, -110]], [0xffe0d0, 0.35, [20, -90, 20]]]) {
   const l = new THREE.DirectionalLight(c, i); l.position.set(...p); lightRig.add(l); lightRig.add(l.target);
 }
+// stencils are baked per body area into a "multiply" texture that the skin material applies on top of its own map
+const whiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); whiteTex.needsUpdate = true;
+function addStencilHook(mat) {
+  mat.userData.stencilUniform = { value: whiteTex };
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.stencilMap = mat.userData.stencilUniform;
+    shader.fragmentShader = 'uniform sampler2D stencilMap;\n' + shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n\tvec4 stn = texture2D( stencilMap, vMapUv );\n\tdiffuseColor.rgb *= stn.rgb;\n\tdiffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.95, 0.5, 0.12 ), ( 1.0 - stn.a ) * 0.85 );');
+  };
+}
 const bumpTex = new THREE.CanvasTexture(detailCanvas);
 bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping; bumpTex.repeat.set(5, 6);
 const skinMatOpts = { roughness: 0.58, metalness: 0, bumpMap: bumpTex, bumpScale: 0.6, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9e85), clearcoat: 0.06, clearcoatRoughness: 0.5 };
@@ -1832,6 +1881,7 @@ for (const R of Object.values(REG)) {
   R.tex = new THREE.CanvasTexture(R.texCanvas);
   R.tex.colorSpace = THREE.SRGBColorSpace; R.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
   R.mat = new THREE.MeshPhysicalMaterial({ ...skinMatOpts, map: R.tex });
+  addStencilHook(R.mat);
   R.mesh = new THREE.Mesh(new THREE.BufferGeometry(), R.mat); R.mesh.userData.region = R.key;
 }
 const PARTS = {
@@ -1906,6 +1956,8 @@ function rebuildMeshes() {
     for (const f of R.fingerMeshes || []) b.union(f.geometry.boundingBox.clone().applyMatrix4(bodyGroup.matrixWorld));
     R.target = b.getCenter(new THREE.Vector3()); R.size = b.getSize(new THREE.Vector3());
   }
+  const wb = new THREE.Box3(); for (const R of Object.values(REG)) { const b = R.mesh.geometry.boundingBox.clone().applyMatrix4(bodyGroup.matrixWorld); for (const f of R.fingerMeshes || []) b.union(f.geometry.boundingBox.clone().applyMatrix4(bodyGroup.matrixWorld)); wb.union(b); }
+  WHOLE = { target: wb.getCenter(new THREE.Vector3()), size: wb.getSize(new THREE.Vector3()) };
   for (const R of [REG.leftArm, REG.rightArm]) {   // focus points: over the deltoid cap, mid forearm, back of hand
     let fi = Math.round((((SEAM - 0) / 360) * NI % NI + NI) % NI), j = 0; while (j < NJ && R.rowH[j] < -8) j++;
     const k = (j * (NI + 1) + fi) * 3; R.shoulder = new THREE.Vector3(R.P[k], R.P[k + 1], R.P[k + 2]).applyMatrix4(bodyGroup.matrixWorld);
@@ -1920,7 +1972,16 @@ function rebuildMeshes() {
 }
 
 /* ---- camera presets per body area (directions point from target to camera) ---- */
+const ACROSS = { key: 'across', kind: 'across', label: 'Across body parts' };
+let WHOLE = { target: new THREE.Vector3(), size: new THREE.Vector3(60, 160, 30) };
+const WHOLE_P = { key: 'whole', label: 'Whole body', dir: [0.22, 0.08, 1], whole: true };
 function presetsFor(R) {
+  if (R.kind === 'across') return [
+    { key: 'wback', label: 'Back', dir: [-0.22, 0.08, -1], whole: true },
+    { key: 'wleft', label: 'Left side', dir: [1, 0.08, 0.12], whole: true },
+    { key: 'wright', label: 'Right side', dir: [-1, 0.08, 0.12], whole: true },
+    { key: 'sel', label: 'Selected design', sel: true },
+  ];
   if (R.kind === 'leg') {
     const s = R.side;
     return [
@@ -1954,7 +2015,14 @@ function presetsFor(R) {
     { key: 'sider', label: 'Right side', dir: [-1, 0.03, 0.06 * z], exp: true },
   ];
 }
+function fitSpan(cam, h, w) { const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect); return Math.max((h / 2) / Math.tan(vf / 2), (w / 2) / Math.tan(hf / 2)) + 6; }
 function presetView(R, p, cam) {
+  if (p.whole) { const t = WHOLE.target.clone(), d = new THREE.Vector3(...p.dir).normalize(); return { target: t, pos: t.clone().add(d.multiplyScalar(fitSpan(cam, WHOLE.size.y * 1.04, (Math.abs(d.x) > 0.8 ? WHOLE.size.z : WHOLE.size.x) + 20))) }; }
+  if (p.sel) {
+    const S = selStencil; if (!S) return presetView(R, WHOLE_P, cam);
+    const a = S.anchor.clone().applyMatrix4(bodyGroup.matrixWorld), span = Math.max(S.widthCm, S.widthCm * S.aspect) * 1.7 + 12;
+    return { target: a, pos: a.clone().add(S.dir.clone().normalize().negate().multiplyScalar(fitSpan(cam, span, span))) };
+  }
   const focus = p.focus === 'shoulder' ? R.shoulder.clone().add(new THREE.Vector3(-R.side, 0, 0)) : p.focus ? R[p.focus].clone() : R.target.clone();
   const target = focus.add(new THREE.Vector3(0, p.dy || 0, 0));
   const dir = new THREE.Vector3(...p.dir).normalize();
@@ -1968,7 +2036,8 @@ function fitDist(cam, R, p, dir) {
 }
 let camTween = null;
 function goPreset(key, instant) {
-  const R = curR(), list = presetsFor(R), p = list.find(q => q.key === key) || list.find(q => q.def);
+  const R = state.across ? ACROSS : curR(), list = presetsFor(R);
+  const p = key === 'whole' || (state.across && !key) ? WHOLE_P : list.find(q => q.key === key) || list.find(q => q.def) || WHOLE_P;
   state.preset = p.key;
   const { target, pos } = presetView(R, p, camera);
   document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === p.key));
@@ -1989,6 +2058,7 @@ controls.addEventListener('start', () => { camTween = null; state.preset = null;
 
 // parts that block the view of the area being edited fade out (inner arm → torso & other arm; ribs → arm)
 function partOpacity(part, cam, target, regionKey) {
+  if (state.across || state.preset === 'whole') return 1;   // whole-body views show everything
   const A = REG[regionKey];
   if (part === A.part) return 1;
   if (!state.context) return 0;
@@ -2031,6 +2101,8 @@ function updateTexture(R, mode = 'tex') { renderRegion(R, R.texCtx, R.texScale, 
 // render on demand: only when the camera, a texture, the size or materials changed
 function loop(now) {
   requestAnimationFrame(loop);
+  if (stencilsDirty) bakeStencils();
+  if (stencilReadDue && performance.now() >= stencilReadDue) { stencilReadDue = 0; readStencilCanvas(curR()); fcanvas.requestRenderAll(); }
   const host = renderer.domElement.parentNode;
   if (!host || !host.clientWidth) return;
   const R = curR(), t = performance.now();
@@ -2054,6 +2126,7 @@ function loop(now) {
     if (!down || !controls.enabled) return;
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
     if (moved > 6 || dt > 600) return;
+    if (state.across) { if (selStencil) selectStencil(null); return; }   // a click on empty skin / background just deselects
     const r = renderer.domElement.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
@@ -2063,9 +2136,266 @@ function loop(now) {
 }
 
 /* =====================================================================
+   STENCILS: designs projected onto the 3D body (they cross every seam and joint)
+   ===================================================================== */
+const STENCILS = []; let selStencil = null, stencilsDirty = false, stencilReadDue = 0, nextStencilId = 1;
+const STEN_BACK = 45, STEN_FAR = 90;
+const LIN2SRGB = new Uint8Array(256).map((_, i) => { const v = i / 255; return Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); });
+const bakeMat = new THREE.ShaderMaterial({
+  uniforms: { ink: { value: null }, depthMap: { value: null }, projVP: { value: new THREE.Matrix4() }, dir: { value: new THREE.Vector3() }, opacity: { value: 1 }, bias: { value: 0.012 }, flip: { value: new THREE.Vector2() } },
+  vertexShader: `varying vec3 vPos; varying vec3 vNor;
+    void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vPos = wp.xyz; vNor = normalize(mat3(modelMatrix) * normal); gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }`,
+  fragmentShader: `uniform sampler2D ink; uniform sampler2D depthMap; uniform mat4 projVP; uniform vec3 dir; uniform float opacity; uniform float bias; uniform vec2 flip;
+    varying vec3 vPos; varying vec3 vNor;
+    void main() {
+      vec4 clip = projVP * vec4(vPos, 1.0); vec3 ndc = clip.xyz / clip.w; vec2 suv = ndc.xy * 0.5 + 0.5;
+      if (suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0 || ndc.z < -1.0 || ndc.z > 1.0) discard;
+      float face = dot(normalize(vNor), -dir);
+      if (face < 0.2) discard;                                              // skin turned nearly side-on: stop rather than smear
+      if (ndc.z * 0.5 + 0.5 > texture2D(depthMap, suv).r + bias) discard;   // skin hidden behind other skin
+      vec2 tuv = vec2(flip.x > 0.5 ? 1.0 - suv.x : suv.x, flip.y > 0.5 ? 1.0 - suv.y : suv.y);
+      vec4 c = texture2D(ink, tuv);                                         // raw sRGB ink, exactly as on the flat maps
+      vec3 fs = mix(vec3(1.0), c.rgb, c.a * opacity);                       // mixed with the skin the same way the maps do it…
+      vec3 fl = mix(fs / 12.92, pow((fs + 0.055) / 1.055, vec3(2.4)), step(0.04045, fs));   // …then to linear like the map textures
+      gl_FragColor = vec4(fl, 1.0);
+    }`,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.ZeroFactor,
+  depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+});
+const bakeScene = new THREE.Scene(), bakeMesh = new THREE.Mesh(new THREE.BufferGeometry(), bakeMat), bakeCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+bakeMesh.frustumCulled = false; bakeMesh.matrixAutoUpdate = false; bakeScene.add(bakeMesh);
+const depthOverride = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+
+function stencilUp(S) {
+  const d = S.dir.clone().normalize();
+  let u = S.up0 ? S.up0.clone() : new THREE.Vector3(0, 1, 0);
+  if (Math.abs(u.dot(d)) > 0.95) u = Math.abs(d.y) > 0.9 ? new THREE.Vector3(0, 0, d.y > 0 ? -1 : 1) : new THREE.Vector3(0, 1, 0);
+  u.addScaledVector(d, -u.dot(d)).normalize();
+  return u.applyAxisAngle(d, S.angle * D2R);
+}
+function stencilCamera(S) {
+  const W = S.widthCm, H = W * S.aspect, cam = S.cam || (S.cam = new THREE.OrthographicCamera());
+  cam.left = -W / 2; cam.right = W / 2; cam.top = H / 2; cam.bottom = -H / 2; cam.near = 0.1; cam.far = STEN_FAR;
+  const a = S.anchor.clone().applyMatrix4(bodyGroup.matrixWorld), d = S.dir.clone().normalize();
+  cam.position.copy(a).addScaledVector(d, -STEN_BACK); cam.up.copy(stencilUp(S)); cam.lookAt(a);
+  cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  return cam;
+}
+function stencilFrustumBox(cam) {
+  const box = new THREE.Box3(), v = new THREE.Vector3();
+  for (const x of [cam.left, cam.right]) for (const y of [cam.bottom, cam.top]) for (const z of [-cam.near, -cam.far]) box.expandByPoint(v.set(x, y, z).applyMatrix4(cam.matrixWorld));
+  return box;
+}
+// map point (design px) → 3D point + normal on that body area (body space), or null when the point is off the skin
+function mapTo3D(R, x, y) {
+  const grids = [{ X: R.X, Y: R.Y, P: R.P, N: R.N, NC: R.NC, NR: R.NR }, ...(R.fingers || []).map(f => ({ X: f.X, Y: f.Y, P: f.P, N: f.N, NC: NCF, NR: NRF }))];
+  for (const g of grids) {
+    const { X, Y, P, N, NC, NR } = g, k = (i, j) => j * (NC + 1) + i;
+    for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+      const q = [k(i, j), k(i + 1, j), k(i + 1, j + 1), k(i, j + 1)];
+      if (x < Math.min(X[q[0]], X[q[1]], X[q[2]], X[q[3]]) || x > Math.max(X[q[0]], X[q[1]], X[q[2]], X[q[3]]) || y < Math.min(Y[q[0]], Y[q[1]], Y[q[2]], Y[q[3]]) || y > Math.max(Y[q[0]], Y[q[1]], Y[q[2]], Y[q[3]])) continue;
+      for (const [a, b, c] of [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]) {
+        const den = (Y[b] - Y[c]) * (X[a] - X[c]) + (X[c] - X[b]) * (Y[a] - Y[c]); if (Math.abs(den) < 1e-9) continue;
+        const w0 = ((Y[b] - Y[c]) * (x - X[c]) + (X[c] - X[b]) * (y - Y[c])) / den, w1 = ((Y[c] - Y[a]) * (x - X[c]) + (X[a] - X[c]) * (y - Y[c])) / den, w2 = 1 - w0 - w1;
+        if (w0 < -1e-5 || w1 < -1e-5 || w2 < -1e-5) continue;
+        const v = (A, o) => w0 * A[a * 3 + o] + w1 * A[b * 3 + o] + w2 * A[c * 3 + o];
+        return { p: new THREE.Vector3(v(P, 0), v(P, 1), v(P, 2)), n: new THREE.Vector3(v(N, 0), v(N, 1), v(N, 2)).normalize() };
+      }
+    }
+  }
+  return null;
+}
+function processStencil(S) {
+  const { canvas, paper } = processInk(S.src, S.paperCut, S.paper); S.paper = paper; S.ink = canvas; S.aspect = canvas.height / canvas.width;
+  if (!S.tex) { S.tex = new THREE.CanvasTexture(canvas); S.tex.colorSpace = THREE.NoColorSpace; S.tex.anisotropy = 4; }
+  else { S.tex.image = canvas; S.tex.needsUpdate = true; }
+  const t = 76 / Math.max(canvas.width, canvas.height), tc = mkCanvas(Math.max(1, Math.round(canvas.width * t)), Math.max(1, Math.round(canvas.height * t))), x = tc.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, tc.width, tc.height); x.drawImage(canvas, 0, 0, tc.width, tc.height); S.thumb = tc.toDataURL();
+}
+function makeStencil(src, o) {
+  const S = { id: nextStencilId++, name: o.name || 'Stencil', src, srcURL: o.srcURL || null, paperCut: o.paperCut ?? 25, paper: o.paper || null, opacity: o.opacity ?? 1, visible: o.visible ?? true,
+    widthCm: o.widthCm || 12, angle: o.angle || 0, flipX: !!o.flipX, flipY: !!o.flipY, ref: o.ref, anchor: o.anchor, dir: o.dir.clone().normalize(), up0: o.up0 || null };
+  S.depthRT = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: true });
+  S.depthRT.depthTexture = new THREE.DepthTexture(512, 512);
+  processStencil(S);
+  STENCILS.push(S); stencilsDirty = true;
+  return S;
+}
+function reanchorStencils() {   // keep each stencil on the same skin when the body changes
+  for (const S of STENCILS) { const R = REG[S.ref.region]; const c = R && mapTo3D(R, S.ref.x, S.ref.y); if (c) S.anchor = c.p; }
+  stencilsDirty = true;
+}
+function bakeStencils() {
+  stencilsDirty = false;
+  bodyGroup.updateMatrixWorld(true);
+  const prevTarget = renderer.getRenderTarget(), prevAuto = renderer.autoClear, prevClear = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha();
+  const hits = new Map(Object.values(REG).map(R => [R, []]));
+  const meshes = []; bodyGroup.traverse(o => { if (o.isMesh) meshes.push(o); });
+  renderer.autoClear = false;
+  for (const S of STENCILS) {
+    if (!S.visible) continue;
+    const cam = stencilCamera(S);
+    // depth of the body as seen from the stencil, so ink only lands on the skin it would actually touch
+    const vis = meshes.map(m => m.visible); meshes.forEach(m => { m.visible = true; });
+    const bg = scene.background; scene.background = null; scene.overrideMaterial = depthOverride;
+    renderer.setRenderTarget(S.depthRT); renderer.setClearColor(0xffffff, 1); renderer.clear(true, true, false); renderer.render(scene, cam);
+    scene.overrideMaterial = null; scene.background = bg; meshes.forEach((m, i) => { m.visible = vis[i]; });
+    S.projVP = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse);
+    const box = stencilFrustumBox(cam);
+    for (const R of Object.values(REG)) {
+      const b = R.mesh.geometry.boundingBox.clone().applyMatrix4(R.mesh.matrixWorld);
+      for (const f of R.fingerMeshes || []) b.union(f.geometry.boundingBox.clone().applyMatrix4(f.matrixWorld));
+      if (b.intersectsBox(box)) hits.get(R).push(S);
+    }
+  }
+  for (const [R, list] of hits) {
+    if (!list.length) { R.mat.userData.stencilUniform.value = whiteTex; R.stencilActive = false; R.stencilCanvas = null; continue; }
+    if (!R.stencilRT) { R.stencilRT = new THREE.WebGLRenderTarget(R.texCanvas.width, R.texCanvas.height, { depthBuffer: false }); R.stencilRT.texture.generateMipmaps = true; R.stencilRT.texture.minFilter = THREE.LinearMipmapLinearFilter; }
+    renderer.setRenderTarget(R.stencilRT); renderer.setClearColor(0xffffff, 1); renderer.clear(true, false, false);
+    for (const S of list) {
+      const u = bakeMat.uniforms;
+      u.ink.value = S.tex; u.depthMap.value = S.depthRT.depthTexture; u.projVP.value.copy(S.projVP); u.dir.value.copy(S.dir).normalize();
+      u.opacity.value = S.opacity; u.flip.value.set(S.flipX ? 1 : 0, S.flipY ? 1 : 0);
+      for (const m of [R.mesh, ...(R.fingerMeshes || [])]) { bakeMesh.geometry = m.geometry; bakeMesh.matrix.copy(m.matrixWorld); bakeMesh.matrixWorldNeedsUpdate = true; renderer.render(bakeScene, bakeCam); }
+    }
+    R.mat.userData.stencilUniform.value = R.stencilRT.texture; R.stencilActive = true;
+  }
+  renderer.setRenderTarget(prevTarget); renderer.autoClear = prevAuto; renderer.setClearColor(prevClear, prevAlpha);
+  needsRender = true; stencilReadDue = performance.now() + 250;
+}
+// read a body area's baked stencil ink back into a canvas so the flat map (and the export) can show it
+function readStencilCanvas(R) {
+  R.stencilInk = false;
+  if (!R.stencilActive || !R.stencilRT) { R.stencilCanvas = null; return; }
+  const w = R.stencilRT.width, h = R.stencilRT.height, buf = new Uint8Array(w * h * 4);
+  renderer.readRenderTargetPixels(R.stencilRT, 0, 0, w, h, buf);
+  const c = R.stencilCanvas && R.stencilCanvas.width === w && R.stencilCanvas.height === h ? R.stencilCanvas : mkCanvas(w, h), ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
+  let ink = false;
+  for (let y = 0; y < h; y++) { const sr = (h - 1 - y) * w * 4, tr = y * w * 4; for (let x = 0; x < w * 4; x += 4) { const r = buf[sr + x], g = buf[sr + x + 1], b = buf[sr + x + 2]; if (r < 245 || g < 245 || b < 245) ink = true; d[tr + x] = LIN2SRGB[r]; d[tr + x + 1] = LIN2SRGB[g]; d[tr + x + 2] = LIN2SRGB[b]; d[tr + x + 3] = 255; } }
+  ctx.putImageData(img, 0, 0); R.stencilCanvas = ink ? c : null; R.stencilInk = ink;
+}
+// where in 3D is the middle of the current view? (for new stencils)
+function viewHit() {
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(0, 0), camera);
+  let hit = ray.intersectObjects(Object.values(REG).flatMap(R => [R.mesh, ...(R.fingerMeshes || [])]).filter(m => m.visible), false)[0];
+  if (!hit) { ray.set(camera.position, controls.target.clone().sub(camera.position).normalize()); hit = ray.intersectObjects(Object.values(REG).flatMap(R => [R.mesh, ...(R.fingerMeshes || [])]), false)[0]; }
+  return hit;
+}
+function hitToRef(hit) { const R = REG[hit.object.userData.region]; return { R, ref: { region: R.key, x: hit.uv.x * R.DW, y: (1 - hit.uv.y) * R.DH }, anchor: bodyGroup.worldToLocal(hit.point.clone()) }; }
+function viewDir() { return controls.target.clone().sub(camera.position).normalize(); }
+async function addSpanningFiles(files) {
+  const list = [...files].filter(f => /^image\//.test(f.type));
+  if (!list.length) { toast('Only PNG, JPG, WebP or GIF images can be added.'); return; }
+  const hit = viewHit(); if (!hit) { toast('Turn the 3D view toward the body first'); return; }
+  let last = null;
+  for (const f of list) { const h = hitToRef(hit), src = await fileToCanvas(f); last = makeStencil(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: 12, ref: h.ref, anchor: h.anchor, dir: viewDir() }); }
+  if (MOBILE_MQ.matches) setTab('3d');
+  selectStencil(last); scheduleSave(); toast(`Added to the 3D body. Drag it to move it.`);
+}
+function layerToSpanning() {   // map design → Across body parts, keeping its spot, size and rotation
+  const a = active(), R = curR(); if (!a) return;
+  const c = mapTo3D(R, a.left, a.top); if (!c) { toast('Move the design onto the skin first'); return; }
+  const up = mapTo3D(R, a.left, a.top - 30), dn = mapTo3D(R, a.left, a.top + 30);
+  const S = makeStencil(a.L.src, { name: a.L.name, srcURL: a.L.srcURL, paperCut: a.L.paperCut, paper: a.L.paper, opacity: a.opacity, visible: true, widthCm: a.width * a.scaleX / PX_PER_CM,
+    angle: a.angle, flipX: a.flipX, flipY: a.flipY, ref: { region: R.key, x: a.left, y: a.top }, anchor: c.p, dir: c.n.clone().negate(), up0: up && dn ? up.p.clone().sub(dn.p) : null });
+  fcanvas.remove(a); fcanvas.discardActiveObject(); fcanvas.requestRenderAll();
+  setAcross(true); selectStencil(S); goPreset('sel'); scheduleSave(); toast('Moved to Across body parts. Drag it on the 3D body to move it');
+}
+function spanToMap(S, key) {   // Across body parts → a normal map design on one body area
+  const T = REG[key]; let left = T.drop.x, top = T.drop.y, angle = S.angle;
+  if (S.ref.region === key) {   // it's already on that area: keep it where it is, at the same rotation
+    left = S.ref.x; top = S.ref.y;
+    const c = mapTo3D(T, left, top), up = mapTo3D(T, left, top - 30), dn = mapTo3D(T, left, top + 30);
+    if (c && up && dn) {
+      const n = c.n, mu = up.p.clone().sub(dn.p); mu.addScaledVector(n, -mu.dot(n)).normalize();
+      const su = stencilUp(S); su.addScaledVector(n, -su.dot(n)).normalize();
+      angle = -Math.atan2(mu.clone().cross(su).dot(n), mu.dot(su)) / D2R;
+    }
+  }
+  const a = makeLayer(S.src, { region: key, name: S.name, srcURL: S.srcURL, paperCut: S.paperCut, paper: S.paper, opacity: S.opacity, left, top, widthCm: S.widthCm, angle, flipX: S.flipX, flipY: S.flipY });
+  deleteStencil(S, true);
+  setRegion(key); fcanvas.setActiveObject(a); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); toast(`Moved to ${T.label}`);
+}
+function addSpanStarters() {
+  const put = (draw, name, R, a, b, widthCm, angle = 0) => { const q = R.map(a, b), c = mapTo3D(R, q.x, q.y); return c ? makeStencil(draw(), { name, widthCm, angle, paperCut: 20, ref: { region: R.key, x: q.x, y: q.y }, anchor: c.p, dir: c.n.clone().negate() }) : null; };
+  put(drawLion, 'Lion (over the left shoulder)', REG.leftArm, 10, -15, 20);
+  put(drawEagle, 'Eagle (back and both shoulders)', REG.back, 180, 4, 40);
+  const r = put(drawRose, 'Rose (right hip onto the thigh)', REG.rightLeg, 10, 6, 13, -10);
+  selectStencil(r); stencilChanged();
+}
+function selectStencil(S) {
+  selStencil = S || null;
+  if (S) fcanvas.discardActiveObject();
+  fcanvas.requestRenderAll(); syncUI();
+}
+function stencilChanged() { stencilsDirty = true; scheduleSave(); }
+function deleteStencil(S, quiet) {
+  const i = STENCILS.indexOf(S); if (i < 0) return;
+  STENCILS.splice(i, 1); S.depthRT.dispose(); S.tex.dispose();
+  if (selStencil === S) selStencil = null;
+  stencilChanged(); if (!quiet) syncUI();
+}
+function setAcross(on, { instant = false } = {}) {
+  state.across = !!on;
+  document.body.classList.toggle('across', state.across);
+  fcanvas.discardActiveObject();
+  if (!state.across) selStencil = null;
+  document.querySelectorAll('#regions [data-region]').forEach(b => b.classList.toggle('on', state.across ? b.dataset.region === 'across' : b.dataset.region === state.region));
+  $('layersTitle').textContent = state.across ? 'Across body parts' : curR().label + ' layers';
+  buildPresetButtons();
+  goPreset(state.across ? 'whole' : null, instant);
+  if (state.across && MOBILE_MQ.matches && document.body.dataset.tab === 'map') setTab('3d');
+  requestAnimationFrame(() => { resize3d(); resize2d(); });
+  needsRender = true; syncUI(); scheduleSave();
+}
+function buildPresetButtons() {
+  $('presets').innerHTML = presetsFor(state.across ? ACROSS : curR()).map(p => `<button data-cam="${p.key}"${p.sel && !selStencil ? ' disabled' : ''}>${p.label}</button>`).join('');
+  document.querySelectorAll('#presets [data-cam]').forEach(b => { b.onclick = () => goPreset(b.dataset.cam); b.classList.toggle('on', b.dataset.cam === state.preset); });
+}
+{ // Across body parts: drag a design on the 3D body to move it, drag anywhere else to orbit; wheel over a design resizes, Shift+wheel rotates
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let drag = null, hoverT = 0;
+  const bodyMeshes = () => Object.values(REG).flatMap(R => [R.mesh, ...(R.fingerMeshes || [])]).filter(m => m.visible && m.material.opacity > 0.5);
+  const castAt = (cx, cy) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(bodyMeshes(), false)[0]; };
+  const designAt = (hit) => {   // topmost visible design whose footprint covers that spot
+    if (!hit) return null;
+    for (let i = STENCILS.length - 1; i >= 0; i--) { const S = STENCILS[i]; if (!S.visible || !S.projVP) continue; const v = hit.point.clone().applyMatrix4(S.projVP); if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z >= -1 && v.z <= 1) return S; }
+    return null;
+  };
+  const screenOf = (S) => { const v = S.anchor.clone().applyMatrix4(bodyGroup.matrixWorld).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', (e) => {
+    if (!state.across || !controls.enabled || e.button > 0) return;
+    const S = designAt(castAt(e.clientX, e.clientY)); if (!S) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if (S !== selStencil) selectStencil(S);
+    const [sx, sy] = screenOf(S); drag = { id: e.pointerId, ox: e.clientX - sx, oy: e.clientY - sy, moved: false };
+    el.setPointerCapture(e.pointerId);
+  }, { capture: true });
+  el.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) {
+      if (state.across && !drag && performance.now() - hoverT > 80) { hoverT = performance.now(); el.style.cursor = designAt(castAt(e.clientX, e.clientY)) ? 'move' : ''; }
+      return;
+    }
+    const hit = castAt(e.clientX - drag.ox, e.clientY - drag.oy); if (!hit || !selStencil) return;
+    const h = hitToRef(hit); Object.assign(selStencil, { ref: h.ref, anchor: h.anchor, dir: viewDir(), up0: null }); drag.moved = true; stencilsDirty = true;
+  });
+  const end = (e) => { if (drag && e.pointerId === drag.id) { if (drag.moved) { scheduleSave(); syncUI(); } drag = null; } };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('wheel', (e) => {
+    if (!state.across || !selStencil || designAt(castAt(e.clientX, e.clientY)) !== selStencil) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.shiftKey) selStencil.angle = ((selStencil.angle + Math.sign(e.deltaY || e.deltaX) * 3 + 540) % 360) - 180;
+    else selStencil.widthCm = clamp(selStencil.widthCm * Math.pow(0.999, e.deltaY), 1, 80);
+    stencilChanged(); syncUI();
+  }, { passive: false, capture: true });
+}
+
+/* =====================================================================
    Body areas: switching
    ===================================================================== */
 function setRegion(key, { instant = false } = {}) {
+  if (key === 'across') { setAcross(true, { instant }); return; }
+  if (state.across) { state.across = false; selStencil = null; document.body.classList.remove('across'); }
   const prev = curR(), next = REG[key];
   fcanvas.discardActiveObject();
   if (prev !== next) {
@@ -2079,10 +2409,9 @@ function setRegion(key, { instant = false } = {}) {
   fcanvas.setBackgroundImage(next.bg);
   overlay.set({ width: next.DW, height: next.DH });
   fcanvas.setOverlayImage(overlay);
-  fit2d(); fcanvas.requestRenderAll();
+  readStencilCanvas(next); fit2d(); fcanvas.requestRenderAll();
   document.querySelectorAll('#regions [data-region]').forEach(b => b.classList.toggle('on', b.dataset.region === key));
-  $('presets').innerHTML = presetsFor(next).map(p => `<button data-cam="${p.key}">${p.label}</button>`).join('');
-  document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => goPreset(b.dataset.cam));
+  buildPresetButtons();
   $('mapTitle').textContent = next.label + ' map';
   $('layersTitle').textContent = next.label + ' layers';
   goPreset(null, instant);
@@ -2097,7 +2426,9 @@ async function exportSheet() {
   await new Promise(r => setTimeout(r, 30));
   const prevActive = fcanvas.getActiveObject();
   fcanvas.discardActiveObject();
-  let rows = REG_ORDER.map(k => REG[k]).filter(R => regionLayers(R).some(l => l.visible));
+  if (stencilsDirty || STENCILS.length) { const keep = selStencil; selStencil = null; bakeStencils(); selStencil = keep; stencilsDirty = true; }
+  for (const R of Object.values(REG)) readStencilCanvas(R);
+  let rows = REG_ORDER.map(k => REG[k]).filter(R => regionLayers(R).some(l => l.visible) || R.stencilInk);
   if (!rows.length) rows = [curR()];
   for (const R of Object.values(REG)) updateTexture(R, null);   // clean textures (no zone paint)
   // layout (scaled down if the sheet would exceed mobile canvas limits)
@@ -2105,7 +2436,8 @@ async function exportSheet() {
   const legendH = (R) => (Math.max(1, regionLayers(R).filter(l => l.visible).length)) * base.LEG + 40;
   const mapWOf = (R) => Math.round(base.TH * (R.bbox.x1 - R.bbox.x0 + 80) / (R.bbox.y1 - R.bbox.y0 + 80));
   const rowW = (R) => base.PAD + presetsFor(R).filter(p => p.exp).length * (base.TW + base.PAD) + mapWOf(R) + base.PAD;
-  let W = Math.max(...rows.map(rowW), 1400), H = base.HEAD + rows.reduce((s, R) => s + base.RH + base.TH + base.GAP + legendH(R) + base.PAD, 0);
+  const stencilLegH = STENCILS.some(S => S.visible) ? 60 + STENCILS.filter(S => S.visible).length * base.LEG + 30 : 0;
+  let W = Math.max(...rows.map(rowW), 1400), H = base.HEAD + rows.reduce((s, R) => s + base.RH + base.TH + base.GAP + legendH(R) + base.PAD, 0) + stencilLegH;
   const k = Math.min(1, Math.sqrt((SMALL_DEVICE ? 9e6 : 15e6) / (W * H)));
   const S = Object.fromEntries(Object.entries(base).map(([a, v]) => [a, Math.round(v * k)]));
   W = Math.round(W * k); H = Math.round(H * k);
@@ -2162,9 +2494,20 @@ async function exportSheet() {
     });
     oy += Math.round(legendH(R) * k) + S.PAD;
   }
+  if (stencilLegH) {   // stencils span several areas, so they get their own list
+    x.fillStyle = '#1d1d1f'; x.font = font(700, 34); x.fillText('ACROSS BODY PARTS', S.PAD, oy + Math.round(40 * k)); oy += Math.round(60 * k);
+    x.font = font(400, 23);
+    STENCILS.filter(St => St.visible).forEach((St, n) => {
+      const y = oy + n * S.LEG, t = Math.round(36 * k), el = St.ink, ts = t / Math.max(el.width, el.height);
+      x.fillStyle = '#fff'; x.fillRect(S.PAD, y, t + 4, t + 4); x.drawImage(el, S.PAD + 2 + (t - el.width * ts) / 2, y + 2 + (t - el.height * ts) / 2, el.width * ts, el.height * ts);
+      x.fillStyle = '#1d1d1f';
+      x.fillText(`${St.name}  —  ${St.widthCm.toFixed(1)} × ${(St.widthCm * St.aspect).toFixed(1)} cm  ·  rotated ${Math.round(St.angle)}°${St.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(St.opacity * 100)}%  ·  centred on the ${REG[St.ref.region].label.toLowerCase()}`, S.PAD + t + Math.round(16 * k), y + Math.round(28 * k));
+    });
+  }
   scene.background = BG3D;
   renderer.setPixelRatio(oldPR); renderer.setSize(oldSize.x, oldSize.y, false);
   if (prevActive && prevActive.canvas) fcanvas.setActiveObject(prevActive);
+  stencilsDirty = true;
   for (const R of Object.values(REG)) R.texDirty = true;
   needsRender = true; fcanvas.requestRenderAll();
   const name = `tattoo-placement-${new Date().toISOString().slice(0, 10)}.png`;
@@ -2193,16 +2536,20 @@ function serialize() {
   return {
     app: 'patchwork-planner', version: 4,
     settings: { skin: state.skin, skinDetail: state.skinDetail, body: { ...state.body }, region: state.region,
-      frames: Object.fromEntries(REG_ORDER.map(k => [k, [REG[k].frame.AX, REG[k].frame.AY, REG[k].frame.DW]])) },
+      across: !!state.across, frames: Object.fromEntries(REG_ORDER.map(k => [k, [REG[k].frame.AX, REG[k].frame.AY, REG[k].frame.DW]])) },
     layers: allLayers().map(([R, l]) => ({
       region: R.key, name: l.L.name, src: srcURLOf(l), paperCut: l.L.paperCut, blend: l.L.blend,
       left: l.left, top: l.top, scaleX: l.scaleX, angle: l.angle, flipX: l.flipX, flipY: l.flipY, opacity: l.opacity, visible: l.visible,
     })),
+    stencils: STENCILS.map(S => ({ name: S.name, src: S.srcURL || (S.srcURL = S.src.toDataURL('image/png')), paperCut: S.paperCut, opacity: S.opacity, visible: S.visible,
+      widthCm: S.widthCm, angle: S.angle, flipX: S.flipX, flipY: S.flipY, ref: S.ref, dir: S.dir.toArray(), up0: S.up0 ? S.up0.toArray() : null })),
   };
 }
 async function deserialize(data) {
   if (!data || !Array.isArray(data.layers)) throw new Error('Not a planner file');
-  const imgs = await Promise.all(data.layers.map(L => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('bad image')); i.src = L.src; })));
+  const loadImg = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('bad image')); i.src = src; });
+  const imgs = await Promise.all(data.layers.map(L => loadImg(L.src)));
+  const sImgs = await Promise.all((data.stencils || []).map(St => loadImg(St.src)));
   const v1 = !data.version || data.version < 2;
   clearTimeout(saveTimer); loadingProject = true;
   try {
@@ -2226,8 +2573,18 @@ async function deserialize(data) {
       }
       makeLayer(toSourceCanvas(imgs[n]), { region: key, name: L.name, srcURL: L.src, paperCut: L.paperCut, blend: L.blend, left: L.left + dx, top: L.top + dy, scale: L.scaleX, angle: L.angle, flipX: L.flipX, flipY: L.flipY, opacity: L.opacity, visible: L.visible });
     });
+    selStencil = null; STENCILS.splice(0).forEach(St => { St.depthRT.dispose(); St.tex.dispose(); });
+    (data.stencils || []).forEach((St, n) => {
+      const R = REG[St.ref && St.ref.region]; if (!R) return;
+      const old = oldFrames[R.key], F = R.frame, ref = { ...St.ref };
+      if (old) { ref.x += R.side < 0 && R.kind !== 'torso' ? (F.DW - F.AX) - (old[2] - old[0]) : F.AX - old[0]; ref.y += F.AY - old[1]; }
+      const c = mapTo3D(R, ref.x, ref.y); if (!c) return;
+      makeStencil(toSourceCanvas(sImgs[n]), { name: St.name, srcURL: St.src, paperCut: St.paperCut, opacity: St.opacity, visible: St.visible, widthCm: St.widthCm, angle: St.angle, flipX: St.flipX, flipY: St.flipY,
+        ref, anchor: c.p, dir: new THREE.Vector3().fromArray(St.dir), up0: St.up0 ? new THREE.Vector3().fromArray(St.up0) : null });
+    });
   } finally { loadingProject = false; }
   applySettingsUI(); refreshSkin(); setRegion(state.region, { instant: true });
+  if ((data.settings || {}).across) setAcross(true, { instant: true });
 }
 const DB = { name: 'tattoo-planner', store: 'kv' };
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open(DB.name, 1); r.onupgradeneeded = () => r.result.createObjectStore(DB.store); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
@@ -2240,7 +2597,7 @@ function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => 
    Body settings → rebuild
    ===================================================================== */
 function rebuildBody(quiet) {
-  buildBody(); rebuildMeshes(); buildSpills();
+  buildBody(); rebuildMeshes(); buildSpills(); reanchorStencils();
   for (const R of Object.values(REG)) R.texDirty = true;
   if (!quiet) {
     const wasFit = Math.abs(fcanvas.getZoom() - fitZoom) < 1e-6;
@@ -2295,57 +2652,82 @@ const EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke=
 const EYE_OFF = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A11 11 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-3.2 4M6.6 6.6A18 18 0 0 0 1 12s4 7 11 7a10 10 0 0 0 5.4-1.6"/></svg>';
 function syncUI() {
   const ul = $('layers'); ul.innerHTML = '';
-  const ls = layers().slice().reverse(), act = active();
-  if (!ls.length) ul.innerHTML = `<li class="empty" style="background:none;cursor:default">No designs on the ${curR().label.toLowerCase()} yet. Add images or load the starter shapes.</li>`;
-  for (const l of ls) {
-    const li = document.createElement('li'); li.className = (l === act ? 'sel ' : '') + (l.visible ? '' : 'hidden');
-    li.innerHTML = `<div class="th" style="background-image:url(${l.L.thumb})"></div><div class="nm"></div><button title="Show/hide">${l.visible ? EYE : EYE_OFF}</button><button title="Delete">✕</button>`;
-    li.querySelector('.nm').textContent = l.L.name;
-    const sm = document.createElement('small'); sm.textContent = `${pxToCm(l.getScaledWidth()).toFixed(1)} × ${pxToCm(l.getScaledHeight()).toFixed(1)} cm · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`; li.querySelector('.nm').appendChild(sm);
-    li.onclick = () => { fcanvas.setActiveObject(l); fcanvas.requestRenderAll(); syncUI(); };
-    const [bVis, bDel] = li.querySelectorAll('button');
-    bVis.onclick = (e) => { e.stopPropagation(); l.visible = !l.visible; if (!l.visible && l === active()) fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); };
-    bDel.onclick = (e) => { e.stopPropagation(); removeLayer(l); };
+  const across = state.across, act = across ? null : active(), S = across ? selStencil : null;
+  const row = (thumb, name, sub, sel, vis, onSel, onVis, onDel) => {
+    const li = document.createElement('li'); li.className = (sel ? 'sel ' : '') + (vis ? '' : 'hidden');
+    li.innerHTML = `<div class="th" style="background-image:url(${thumb})"></div><div class="nm"></div><button title="Show/hide">${vis ? EYE : EYE_OFF}</button><button title="Delete">✕</button>`;
+    li.querySelector('.nm').textContent = name;
+    const sm = document.createElement('small'); sm.textContent = sub; li.querySelector('.nm').appendChild(sm);
+    li.onclick = onSel; const [bVis, bDel] = li.querySelectorAll('button');
+    bVis.onclick = (e) => { e.stopPropagation(); onVis(); }; bDel.onclick = (e) => { e.stopPropagation(); onDel(); };
     ul.appendChild(li);
+  };
+  if (across) {
+    if (!STENCILS.length) ul.innerHTML = '<li class="empty" style="background:none;cursor:default">Nothing here yet. Add images, load the starter shapes, or use <b>Move to</b> on a design from another tab. These are placed straight onto the 3D body.</li>';
+    for (const St of [...STENCILS].reverse()) row(St.thumb, St.name, `${St.widthCm.toFixed(1)} × ${(St.widthCm * St.aspect).toFixed(1)} cm · on the 3D body`, St === S, St.visible,
+      () => { selectStencil(St); }, () => { St.visible = !St.visible; stencilChanged(); syncUI(); }, () => deleteStencil(St));
+    buildPresetButtons();
+  } else {
+    const ls = layers().slice().reverse();
+    if (!ls.length) ul.innerHTML = `<li class="empty" style="background:none;cursor:default">No designs on the ${curR().label.toLowerCase()} yet. Add images or load the starter shapes.</li>`;
+    for (const l of ls) row(l.L.thumb, l.L.name, `${pxToCm(l.getScaledWidth()).toFixed(1)} × ${pxToCm(l.getScaledHeight()).toFixed(1)} cm · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`, l === act, l.visible,
+      () => { fcanvas.setActiveObject(l); fcanvas.requestRenderAll(); syncUI(); },
+      () => { l.visible = !l.visible; if (!l.visible && l === active()) fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }, () => removeLayer(l));
   }
-  $('layerCount').textContent = ls.length;
-  document.querySelectorAll('#regions [data-region]').forEach(b => { const n = regionLayers(REG[b.dataset.region]).length; b.querySelector('.count').textContent = n ? n : ''; });
-  $('selbar').classList.toggle('show', !!act);
-  if (act) $('selName').textContent = act.L.name;
+  $('layerCount').textContent = across ? STENCILS.length : layers().length;
+  document.querySelectorAll('#regions [data-region]').forEach(b => { const n = b.dataset.region === 'across' ? STENCILS.length : regionLayers(REG[b.dataset.region]).length; b.querySelector('.count').textContent = n ? n : ''; });
+  const selName = act ? act.L.name : S ? S.name : null;
+  $('selbar').classList.toggle('show', !!selName);
+  if (selName) $('selName').textContent = selName;
   const p = $('props');
-  if (!act) { p.hidden = true; return; }
+  if (!act && !S) { p.hidden = true; return; }
   p.hidden = false;
-  if (document.activeElement !== $('pName')) $('pName').value = act.L.name;
-  $('pOpacity').value = Math.round(act.opacity * 100); $('pOpacityV').textContent = Math.round(act.opacity * 100) + '%';
-  $('pPaper').value = act.L.paperCut; $('pPaperV').textContent = act.L.paperCut;
-  const ang = Math.round(((act.angle + 180) % 360 + 360) % 360 - 180);
+  const name = act ? act.L.name : S.name, op = act ? act.opacity : S.opacity, paper = act ? act.L.paperCut : S.paperCut, angle = act ? act.angle : S.angle;
+  const wcm = act ? pxToCm(act.getScaledWidth()) : S.widthCm, hcm = act ? pxToCm(act.getScaledHeight()) : S.widthCm * S.aspect;
+  if (document.activeElement !== $('pName')) $('pName').value = name;
+  $('pOpacity').value = Math.round(op * 100); $('pOpacityV').textContent = Math.round(op * 100) + '%';
+  $('pPaper').value = paper; $('pPaperV').textContent = paper;
+  const ang = Math.round(((angle + 180) % 360 + 360) % 360 - 180);
   $('pAngle').value = ang; $('pAngleV').textContent = ang + '°';
-  if (document.activeElement !== $('pWidth')) $('pWidth').value = pxToCm(act.getScaledWidth()).toFixed(1);
-  $('pHeight').textContent = '× ' + pxToCm(act.getScaledHeight()).toFixed(1) + ' cm';
-  document.querySelectorAll('#pBlend button').forEach(b => b.classList.toggle('on', b.dataset.v === act.L.blend));
-  $('pFlip').classList.toggle('on', !!act.flipX); $('pFlipV').classList.toggle('on', !!act.flipY);
-  $('pMove').innerHTML = `<option value="">${curR().label} (here)</option>` + REG_ORDER.filter(k => k !== state.region).map(k => `<option value="${k}">${REG[k].label}</option>`).join('');
+  if (document.activeElement !== $('pWidth')) $('pWidth').value = wcm.toFixed(1);
+  $('pHeight').textContent = '× ' + hcm.toFixed(1) + ' cm';
+  $('pFlip').classList.toggle('on', !!(act ? act.flipX : S.flipX)); $('pFlipV').classList.toggle('on', !!(act ? act.flipY : S.flipY));
+  if (act) {
+    document.querySelectorAll('#pBlend button').forEach(b => b.classList.toggle('on', b.dataset.v === act.L.blend));
+    $('pMove').innerHTML = `<option value="">${curR().label} (here)</option>` + REG_ORDER.filter(k => k !== state.region).map(k => `<option value="${k}">${REG[k].label}</option>`).join('') + '<option value="across">Across body parts (on the 3D body)</option>';
+  } else {
+    $('pMove').innerHTML = '<option value="">Across body parts (here)</option>' + REG_ORDER.map(k => `<option value="${k}">${REG[k].label}${k === S.ref.region ? ' (stays where it is)' : ''}</option>`).join('');
+  }
 }
 function removeLayer(l) { fcanvas.remove(l); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }
 function withActive(fn) { const a = active(); if (!a) return; fn(a); a.setCoords(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }
 
-$('pName').oninput = (e) => withActive(a => { a.L.name = e.target.value || 'Layer'; });
-$('pOpacity').oninput = (e) => withActive(a => a.set('opacity', e.target.value / 100));
+function edit(fnMap, fnSpan) { if (state.across) { const S = selStencil; if (!S) return; fnSpan(S); stencilChanged(); syncUI(); } else withActive(fnMap); }
+$('pName').oninput = (e) => edit(a => { a.L.name = e.target.value || 'Layer'; }, S => { S.name = e.target.value || 'Design'; });
+$('pOpacity').oninput = (e) => edit(a => a.set('opacity', e.target.value / 100), S => { S.opacity = e.target.value / 100; });
 let paperT = null;
-$('pPaper').oninput = (e) => { $('pPaperV').textContent = e.target.value; const a = active(); if (!a) return; a.L.paperCut = +e.target.value; clearTimeout(paperT); paperT = setTimeout(() => { reprocess(a); syncUI(); scheduleSave(); }, 60); };
-$('pAngle').oninput = (e) => withActive(a => a.rotate(+e.target.value));
-$('pWidth').onchange = (e) => withActive(a => { const cm = parseFloat(e.target.value); if (cm > 0) a.scale(cm * PX_PER_CM / a.width); });
+$('pPaper').oninput = (e) => {
+  $('pPaperV').textContent = e.target.value; clearTimeout(paperT);
+  if (state.across) { const S = selStencil; if (!S) return; S.paperCut = +e.target.value; paperT = setTimeout(() => { processStencil(S); stencilChanged(); syncUI(); }, 60); return; }
+  const a = active(); if (!a) return; a.L.paperCut = +e.target.value; paperT = setTimeout(() => { reprocess(a); syncUI(); scheduleSave(); }, 60);
+};
+$('pAngle').oninput = (e) => edit(a => a.rotate(+e.target.value), S => { S.angle = +e.target.value; });
+$('pWidth').onchange = (e) => edit(a => { const cm = parseFloat(e.target.value); if (cm > 0) a.scale(cm * PX_PER_CM / a.width); }, S => { const v = parseFloat(e.target.value); if (v > 0) S.widthCm = clamp(v, 1, 80); });
 document.querySelectorAll('#pBlend button').forEach(b => b.onclick = () => withActive(a => { a.L.blend = b.dataset.v; a.globalCompositeOperation = b.dataset.v; }));
-$('pFlip').onclick = () => withActive(a => a.set('flipX', !a.flipX));
-$('pFlipV').onclick = () => withActive(a => a.set('flipY', !a.flipY));
+$('pFlip').onclick = () => edit(a => a.set('flipX', !a.flipX), S => { S.flipX = !S.flipX; });
+$('pFlipV').onclick = () => edit(a => a.set('flipY', !a.flipY), S => { S.flipY = !S.flipY; });
 $('pFront').onclick = () => withActive(a => a.bringToFront());
 $('pBack').onclick = () => withActive(a => a.sendToBack());
 $('pUp').onclick = () => withActive(a => a.bringForward());
 $('pDown').onclick = () => withActive(a => a.sendBackwards());
-$('pDelete').onclick = () => { const a = active(); if (a) removeLayer(a); };
+$('pDelete').onclick = () => { if (state.across) { if (selStencil) deleteStencil(selStencil); } else { const a = active(); if (a) removeLayer(a); } };
 $('pDup').onclick = () => duplicate();
 $('pMove').onchange = (e) => {
-  const a = active(), to = e.target.value; e.target.value = ''; if (!a || !REG[to]) return;
+  const to = e.target.value; e.target.value = '';
+  if (state.across) { if (selStencil && REG[to]) spanToMap(selStencil, to); return; }
+  const a = active(); if (!a) return;
+  if (to === 'across') { layerToSpanning(); return; }
+  if (!REG[to]) return;
   const T = REG[to];
   fcanvas.discardActiveObject(); fcanvas.remove(a);
   a.set({ left: T.drop.x, top: T.drop.y }); a.setCoords(); T.objects.push(a); T.texDirty = true;
@@ -2353,7 +2735,13 @@ $('pMove').onchange = (e) => {
 };
 $('pReplace').onclick = () => $('replIn').click();
 $('replIn').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; const a = active(); if (!f || !a) return;
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (state.across) {
+    const S = selStencil; if (!S) return;
+    try { S.src = await fileToCanvas(f); S.srcURL = null; S.paper = null; S.name = f.name.replace(/\.[^.]+$/, ''); processStencil(S); stencilChanged(); syncUI(); toast('Image replaced'); } catch (err) { console.error(err); toast("Couldn't read that image"); }
+    return;
+  }
+  const a = active(); if (!a) return;
   try {
     const src = await fileToCanvas(f), keepW = a.getScaledWidth(), keepH = a.getScaledHeight();
     a.L.src = src; a.L.srcURL = null; a.L.name = f.name.replace(/\.[^.]+$/, '');
@@ -2363,19 +2751,27 @@ $('replIn').onchange = async (e) => {
   } catch (err) { console.error(err); toast("Couldn't read that image"); }
 };
 function duplicate() {
+  if (state.across) {
+    const S = selStencil; if (!S) return;
+    const N = makeStencil(S.src, { name: S.name + ' copy', srcURL: S.srcURL, paperCut: S.paperCut, paper: S.paper, opacity: S.opacity, widthCm: S.widthCm, angle: S.angle, flipX: S.flipX, flipY: S.flipY, ref: { ...S.ref }, anchor: S.anchor.clone(), dir: S.dir.clone(), up0: S.up0 && S.up0.clone() });
+    const c = mapTo3D(REG[N.ref.region], N.ref.x + 80, N.ref.y + 80); if (c) { N.ref.x += 80; N.ref.y += 80; N.anchor = c.p; }
+    selectStencil(N); stencilChanged(); return;
+  }
   const a = active(); if (!a) return;
   const n = makeLayer(a.L.src, { name: a.L.name + ' copy', srcURL: a.L.srcURL, paperCut: a.L.paperCut, paper: a.L.paper, blend: a.L.blend, left: a.left + 40, top: a.top + 40, scale: a.scaleX, angle: a.angle, flipX: a.flipX, flipY: a.flipY, opacity: a.opacity });
   fcanvas.setActiveObject(n); fcanvas.requestRenderAll(); syncUI(); scheduleSave();
 }
-fcanvas.on('selection:created', syncUI); fcanvas.on('selection:updated', syncUI); fcanvas.on('selection:cleared', syncUI);
+fcanvas.on('selection:created', () => { if (selStencil) selectStencil(null); else syncUI(); }); fcanvas.on('selection:updated', syncUI); fcanvas.on('selection:cleared', syncUI);
 fcanvas.on('object:modified', () => { syncUI(); scheduleSave(); });
 fcanvas.on('object:scaling', () => { const a = active(); if (a) { $('pWidth').value = pxToCm(a.getScaledWidth()).toFixed(1); $('pHeight').textContent = '× ' + pxToCm(a.getScaledHeight()).toFixed(1) + ' cm'; } });
 fcanvas.on('object:rotating', () => { const a = active(); if (a) { const ang = Math.round(((a.angle + 180) % 360 + 360) % 360 - 180); $('pAngle').value = ang; $('pAngleV').textContent = ang + '°'; } });
 
 $('btnAdd').onclick = $('btnAdd2').onclick = () => $('fileIn').click();
 $('fileIn').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
-$('btnStarters').onclick = () => addStarters();
-$('btnClear').onclick = () => { const ls = layers(); if (!ls.length || confirm(`Remove all ${ls.length} designs from the ${curR().label.toLowerCase()}?`)) { ls.forEach(l => fcanvas.remove(l)); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); } };
+$('btnStarters').onclick = () => (state.across ? addSpanStarters() : addStarters());
+$('btnClear').onclick = () => {
+  if (state.across) { if (STENCILS.length && confirm(`Remove all ${STENCILS.length} designs placed across body parts?`)) { STENCILS.slice().forEach(S => deleteStencil(S, true)); syncUI(); } return; }
+  const ls = layers(); if (!ls.length || confirm(`Remove all ${ls.length} designs from the ${curR().label.toLowerCase()}?`)) { ls.forEach(l => fcanvas.remove(l)); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); } };
 $('btnSave').onclick = () => {
   const blob = new Blob([JSON.stringify(serialize())], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `tattoo-layout-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -2394,6 +2790,8 @@ $('tZones').onclick = (e) => { state.zones2d = !state.zones2d; e.target.classLis
 $('tGrid').onclick = (e) => { state.grid = !state.grid; e.target.classList.toggle('on', state.grid); fcanvas.requestRenderAll(); };
 $('tZones3d').onclick = (e) => { state.zones3d = !state.zones3d; e.target.classList.toggle('on', state.zones3d); for (const R of Object.values(REG)) R.texDirty = true; };
 $('tContext').onclick = (e) => { state.context = !state.context; e.target.classList.toggle('on', state.context); needsRender = true; };
+$('camWhole').onclick = () => goPreset('whole');
+$('go3d').onclick = () => setTab('3d');
 $('z2In').onclick = () => zoomBy(1.25); $('z2Out').onclick = () => zoomBy(0.8); $('z2Fit').onclick = () => fit2d();
 document.querySelectorAll('#regions [data-region]').forEach(b => b.onclick = () => setRegion(b.dataset.region));
 
@@ -2413,8 +2811,15 @@ window.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   if (e.code === 'Space') spaceDown = true;
   const a = active();
-  if (e.key >= '1' && e.key <= '7' && !e.metaKey && !e.ctrlKey) { const p = presetsFor(curR())[+e.key - 1]; if (p) goPreset(p.key); return; }
-  if (e.key === 'Escape') { $('help').classList.remove('show'); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); return; }
+  if (e.key === '0' && !e.metaKey && !e.ctrlKey) { goPreset('whole'); return; }
+  if (e.key >= '1' && e.key <= '7' && !e.metaKey && !e.ctrlKey) { const p = presetsFor(state.across ? ACROSS : curR())[+e.key - 1]; if (p) goPreset(p.key); return; }
+  if (e.key === 'Escape') { $('help').classList.remove('show'); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); if (selStencil) selectStencil(null); syncUI(); return; }
+  if (state.across && selStencil) {
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteStencil(selStencil); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
+    else if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey) edit(() => {}, S => { S.flipX = !S.flipX; });
+    return;
+  }
   if (!a) return;
   const nudge = (e.shiftKey ? 10 : 1) * PX_PER_CM / 10;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeLayer(a); }
@@ -2437,9 +2842,9 @@ pip.onclick = () => setTab('3d');
 $('btnMore').onclick = (e) => { e.stopPropagation(); $('more').classList.toggle('open'); };
 document.addEventListener('click', (e) => { if (!e.target.closest('#more')) $('more').classList.remove('open'); else if (e.target.closest('button')) $('more').classList.remove('open'); });
 $('sEdit').onclick = () => { setTab('layers'); requestAnimationFrame(() => $('props').scrollIntoView({ block: 'start', behavior: 'smooth' })); };
-$('sFlip').onclick = () => withActive(a => a.set('flipX', !a.flipX));
+$('sFlip').onclick = () => edit(a => a.set('flipX', !a.flipX), S => { S.flipX = !S.flipX; });
 $('sDup').onclick = () => duplicate();
-$('sDel').onclick = () => { const a = active(); if (a) removeLayer(a); };
+$('sDel').onclick = () => { if (state.across) { if (selStencil) deleteStencil(selStencil); } else { const a = active(); if (a) removeLayer(a); } };
 MOBILE_MQ.addEventListener('change', () => placeRenderer());
 const ro = new ResizeObserver(() => { resize2d(); resize3d(); });
 ro.observe(wrap2d); ro.observe(wrap3d); ro.observe(pip);
@@ -2462,7 +2867,7 @@ ro.observe(wrap2d); ro.observe(wrap3d); ro.observe(pip);
   refreshSkin(); syncUI();
   $('loading').remove();
   requestAnimationFrame(loop);
-  window.__planner = { SPILLS, redraw: () => { needsRender = true; }, REG, state, BODY, setRegion, goPreset, presetsFor, makeLayer, syncUI, fcanvas, renderer, scene, camera, controls, exportSheet, layers, allLayers, rebuildBody, serialize, deserialize, addStarters, TP, AP };
+  window.__planner = { STENCILS, selectStencil, setAcross, layerToSpanning, spanToMap, addSpanStarters, stencilUp, mapTo3D, makeStencil, viewDir, viewHit, hitToRef, bakeStencils, readStencilCanvas, SPILLS, redraw: () => { needsRender = true; }, REG, state, BODY, setRegion, goPreset, presetsFor, makeLayer, syncUI, fcanvas, renderer, scene, camera, controls, exportSheet, layers, allLayers, rebuildBody, serialize, deserialize, addStarters, TP, AP };
 })();
 </script>
 </body>
