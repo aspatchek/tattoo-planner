@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16191e">
-<title>Left-Arm Patchwork Tattoo Layout Planner</title>
+<title>Patchwork Tattoo Layout Planner</title>
 <style>
   :root{
     --bg:#0f1114; --panel:#16191e; --panel2:#1c2027; --line:#2a2f38; --line2:#363c47;
@@ -24,7 +24,7 @@
   button.on{background:#3a2e1a;border-color:var(--accent);color:var(--accent2)}
   button.icon{padding:4px 7px;min-width:28px}
   button:disabled{opacity:.4;cursor:default}
-  .app{display:grid;grid-template-rows:48px 1fr;height:100vh;height:100dvh}
+  .app{display:grid;grid-template-rows:48px auto 1fr;height:100vh;height:100dvh}
   header{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
   header h1{font-size:14px;font-weight:650;margin:0;letter-spacing:.2px}
   header h1 small{color:var(--muted);font-weight:500;margin-left:8px}
@@ -88,13 +88,25 @@
   #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:100;color:var(--muted);flex-direction:column;gap:10px}
   #loading.err{color:var(--danger)}
   .more{display:contents}
+  #regions{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);background:#13161a;overflow-x:auto;scrollbar-width:none}
+  #regions::-webkit-scrollbar{display:none}
+  #regions button{background:transparent;border:1px solid transparent;color:var(--muted);font-weight:600;padding:5px 12px;border-radius:999px;flex:none}
+  #regions button:hover{color:var(--text);background:var(--panel2)}
+  #regions button.on{background:#3a2e1a;border-color:var(--accent);color:var(--accent2)}
+  #regions .count{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--line2);color:var(--text);font-size:11px;line-height:18px;text-align:center}
+  #regions .count:empty{display:none}
+  #regions .hintx{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap;padding-left:12px}
+  .row .end{color:var(--dim);font-size:11px}
+  .presets{display:contents}
   .sml,.mob,#tabs,#pip,.selbar{display:none}
   #wrap2d canvas{touch-action:none}
 
   /* ---------------- phone / small-tablet layout ---------------- */
   @media (max-width: 980px), (max-height: 520px) and (pointer: coarse) {
     body{-webkit-tap-highlight-color:transparent}
-    .app{grid-template-rows:auto 1fr auto}
+    .app{grid-template-rows:auto auto 1fr auto}
+    #regions{padding:6px 8px}
+    #regions button{padding:7px 11px}
     header{gap:6px;padding:6px 10px;padding-top:max(6px, env(safe-area-inset-top));min-height:50px;position:relative}
     header h1{font-size:14px;white-space:nowrap}
     header h1 small,.lgl,.tip,.bar .title{display:none}
@@ -148,13 +160,13 @@
 <div id="loading">Loading 3D engine…<small>(Three.js and Fabric.js load from a CDN, so an internet connection is needed)</small></div>
 <div class="app">
   <header>
-    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Left arm · shoulder to upper forearm</small></h1>
+    <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Arms · chest · back</small></h1>
     <div class="sp"></div>
-    <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references (or drag them onto the page)">+ Add<span class="lgl"> images</span></button>
+    <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references to the current body area (or drag them onto the page)">+ Add<span class="lgl"> images</span></button>
     <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
     <div class="more" id="more">
-      <button id="btnStarters" title="Re-add the four placeholder designs">Starter shapes</button>
-      <button id="btnClear" title="Remove every layer">Clear</button>
+      <button id="btnStarters" title="Add placeholder designs to the current body area">Starter shapes</button>
+      <button id="btnClear" title="Remove every layer from the current body area">Clear area</button>
       <button id="btnSave" title="Save the layout (images included) to a .json file">Save<span class="sml"> layout (.json)</span></button>
       <button id="btnOpen" title="Open a saved .json layout">Open<span class="sml"> layout…</span></button>
       <button id="btnHelp2" class="sml" title="Help">Help</button>
@@ -164,6 +176,13 @@
     <button id="btnHelp" class="ghost icon lgl" title="Help">?</button>
     <button id="btnMore" class="icon mob" title="More" aria-label="More actions">⋯</button>
   </header>
+  <nav id="regions" aria-label="Body area">
+    <button data-region="leftArm">Left arm<span class="count"></span></button>
+    <button data-region="rightArm">Right arm<span class="count"></span></button>
+    <button data-region="front"><span class="lgl">Chest &amp; stomach</span><span class="sml">Front</span><span class="count"></span></button>
+    <button data-region="back">Back<span class="count"></span></button>
+    <span class="hintx lgl">Tip: click a body part in the 3D view to jump to its map</span>
+  </nav>
   <main>
     <aside>
       <div class="sec">
@@ -172,7 +191,7 @@
         <div class="row"><label>Skin texture</label><input id="skinDetail" type="range" min="0" max="100" value="45"><span class="val" id="skinDetailV">45%</span></div>
       </div>
       <div class="sec">
-        <h2>Layers <span class="sp"></span><button class="ghost icon" id="btnAdd2" title="Add images">+</button></h2>
+        <h2><span id="layersTitle">Layers</span> <span class="sp"></span><button class="ghost icon" id="btnAdd2" title="Add images">+</button></h2>
         <ul id="layers"></ul>
       </div>
       <div class="sec" id="props" hidden>
@@ -183,7 +202,7 @@
         <div class="row"><label title="Multiply: white vanishes into the skin (recommended). Normal: white knocked out to transparency, ink covers layers below.">Blend</label>
           <div class="seg" id="pBlend"><button data-v="multiply">Multiply</button><button data-v="source-over">Normal</button></div></div>
         <div class="row"><label>Rotation</label><input id="pAngle" type="range" min="-180" max="180" step="1"><span class="val" id="pAngleV"></span></div>
-        <div class="row"><label>Width (cm)</label><input id="pWidth" type="number" min="0.5" max="60" step="0.1"><span class="hint" id="pHeight" style="margin:0"></span></div>
+        <div class="row"><label>Width (cm)</label><input id="pWidth" type="number" min="0.5" max="80" step="0.1"><span class="hint" id="pHeight" style="margin:0"></span></div>
         <div class="btns" style="margin-top:8px">
           <button id="pFlip" title="Mirror horizontally (H)">⇋ Flip H</button>
           <button id="pFlipV" title="Mirror vertically">⇵ Flip V</button>
@@ -196,6 +215,7 @@
             <button id="pDown" style="flex:1" title="Send backward ([)">↓</button>
             <button id="pBack" style="flex:1;padding:5px 4px" title="Send to back">Bottom</button>
           </div></div>
+        <div class="row"><label>Move to</label><select id="pMove" title="Move this design to another body area"></select></div>
         <div class="btns" style="margin-top:6px">
           <button id="pReplace" title="Swap the picture but keep position, size and rotation">Replace image…</button>
           <button id="pDelete" style="color:var(--danger)" title="Delete (Del)">Delete</button>
@@ -203,9 +223,11 @@
         <input id="replIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
       </div>
       <div class="sec">
-        <h2>Arm calibration</h2>
-        <div class="row"><label title="Relaxed circumference around the middle of the upper arm. All cm readouts (grid, layer sizes, export) scale to this.">Upper-arm circ.</label><input id="armCirc" type="number" min="20" max="60" step="0.5"><span class="hint" style="margin:0">cm</span></div>
-        <div class="hint">Measure the client's relaxed mid-bicep circumference so the cm grid and design sizes match their actual arm.</div>
+        <h2>Body</h2>
+        <div class="row"><label>Shape</label><span class="end">Masc.</span><input id="bShape" type="range" min="0" max="100" value="0"><span class="end">Fem.</span></div>
+        <div class="row"><label>Build</label><span class="end">Slim</span><input id="bBuild" type="range" min="0" max="100" value="50"><span class="end">Strong</span></div>
+        <div class="row"><label title="Relaxed circumference around the middle of the upper arm. The 3D arms are resized to match.">Upper-arm circ.</label><input id="armCirc" type="number" min="20" max="46" step="0.5"><span class="hint" style="margin:0">cm</span><button id="armAuto" class="ghost" title="Use the size that matches the shape and build sliders">Auto</button></div>
+        <div class="hint">Set these to match the person getting tattooed. Measure their relaxed mid-bicep, and the arms are rebuilt to that size, so centimetres on the maps match their real skin.</div>
       </div>
       <div class="sec">
         <h2>Tips</h2>
@@ -215,7 +237,7 @@
 
     <section class="pane" id="pane2d">
       <div class="bar">
-        <span class="title">2D skin map</span>
+        <span class="title" id="mapTitle">Skin map</span>
         <button id="tZones" class="on" title="Show anatomical zone guides">Zones</button>
         <button id="tGrid" title="Centimetre grid">cm grid</button>
         <span class="sp"></span>
@@ -223,7 +245,7 @@
         <button class="icon" id="z2In" title="Zoom in">+</button>
         <button id="z2Fit" title="Fit map to pane">Fit</button>
       </div>
-      <div id="wrap2d"><canvas id="fab"></canvas><div id="drop">Drop images to add them as tattoo layers</div>
+      <div id="wrap2d"><canvas id="fab"></canvas><div id="drop">Drop images to add them to this body area</div>
         <div class="tip">Drag · corner = scale · top knob = rotate · wheel = zoom · drag empty space to pan</div>
         <div id="pip" title="Open the 3D view"></div>
         <div class="selbar" id="selbar"><span class="nm" id="selName"></span>
@@ -234,16 +256,12 @@
     <section class="pane" id="pane3d">
       <div class="bar">
         <span class="title">3D</span>
-        <button data-cam="front">Front</button>
-        <button data-cam="outer" title="Outer profile: deltoid and tricep">Outer</button>
-        <button data-cam="inner">Inner bicep</button>
-        <button data-cam="rear">Rear</button>
-        <button data-cam="top" title="Top-down onto the shoulder cap">Top-down</button>
+        <span id="presets" class="presets"></span>
         <span class="sp"></span>
-        <button id="tTorso" class="on" title="Show torso for context (fades out automatically for inner-arm views)">Torso</button>
-        <button id="tZones3d" title="Paint the zone guides onto the 3D arm">Zones on 3D</button>
+        <button id="tContext" class="on" title="Show the rest of the body for context (parts that block the view fade out automatically)">Body</button>
+        <button id="tZones3d" title="Paint the zone guides onto the 3D body">3D zones</button>
       </div>
-      <div id="wrap3d"><div class="tip">Left-drag orbit · right-drag pan · wheel zoom</div></div>
+      <div id="wrap3d"><div class="tip">Left-drag orbit · right-drag pan · wheel zoom · click a body part to edit its map</div></div>
     </section>
   </main>
   <nav id="tabs"><button data-tab="map">Map</button><button data-tab="3d">3D</button><button data-tab="layers">Layers<span class="count" id="layerCount">0</span></button></nav>
@@ -252,14 +270,16 @@
 <div id="help"><div class="card">
   <h3>How to use</h3>
   <ul>
-    <li><b>Add your references</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. Dropped images land where you drop them on the 2D map.</li>
-    <li>The <b>2D skin map</b> is the arm's skin peeled off and laid flat: inner bicep on the left, then front bicep, outer arm and deltoid, and tricep on the right. Its left and right edges are the <b>seam</b>, which runs along the inner-back armpit crease, the least visible line on the arm. A design that crosses the seam gets clipped there.</li>
-    <li>The map's widths and lengths match the real skin in centimetres, so a design that looks 10 cm wide on the grid is about 10 cm wide on the arm. The 3D view shows how it really wraps.</li>
-    <li><b>Ink weight</b> previews packed black against lighter shading. <b>Paper cutout</b> is the white/light threshold. Raise it until the paper box around a scan disappears.</li>
-    <li><b>Blend: Multiply</b> (default) lets white vanish into the skin. <b>Normal</b> knocks white out to transparency, so ink covers whatever layer is below it and layer order matters.</li>
-    <li><b>Replace image…</b> keeps a placeholder's position, size and rotation and swaps in your own picture.</li>
-    <li><b>Export artist sheet</b> downloads one PNG with the Front, Outer, Inner and Rear renders, the flat map with zones, and a size legend.</li>
-    <li>Your layout autosaves in this browser. Use <b>Save</b> and <b>Open</b> to move it between devices, for example from your laptop to your phone.</li>
+    <li><b>Pick a body area</b> with the tabs under the header: Left arm, Right arm, Chest &amp; stomach, or Back. Each area has its own flat skin map and its own layers. You can also click a body part in the 3D view.</li>
+    <li><b>Add your references</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. They go into the area you're looking at.</li>
+    <li>Each <b>skin map</b> is that area's skin peeled off and laid flat, in real centimetres. A 10 cm design on the grid is about 10 cm on the body. The 3D view shows how it wraps.</li>
+    <li><b>Arm maps</b>: inner bicep, front, outer arm and deltoid, then tricep. The left and right edges are the seam along the inner-back armpit crease. A design crossing the seam is clipped there.</li>
+    <li><b>Chest &amp; stomach map</b>: the front plus both sides, so rib pieces stay whole. <b>Back map</b>: shoulder blades, spine, lower back and back of the neck. The two meet at side seams running under the arms. Shaded areas on the torso maps are hidden under the arms.</li>
+    <li>Designs can't cross from one map to another. For a piece that flows from the shoulder onto the chest, put each part on its own map and line them up in 3D. <b>Move to</b> sends a design to another area.</li>
+    <li><b>Body</b> settings change the 3D model. Set shape, build and the upper-arm measurement to match the person getting tattooed.</li>
+    <li><b>Ink weight</b> previews packed black against lighter shading. <b>Paper cutout</b> removes the paper colour. <b>Blend: Multiply</b> lets white vanish; <b>Normal</b> knocks white out so ink covers the layers below.</li>
+    <li><b>Export artist sheet</b> makes one PNG with 3D views, the flat map and a size list for every area that has designs.</li>
+    <li>Your layout autosaves in this browser. Use <b>Save</b> and <b>Open</b> to move it between devices.</li>
   </ul>
   <h3>On a phone</h3>
   <ul>
@@ -271,7 +291,7 @@
   <ul>
     <li><kbd>Del</kbd>/<kbd>Backspace</kbd> delete · <kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd> duplicate · <kbd>H</kbd> flip · <kbd>[</kbd>/<kbd>]</kbd> send back / bring forward</li>
     <li>Arrow keys nudge 1 mm (<kbd>Shift</kbd> = 1 cm) · <kbd>Shift</kbd> while rotating snaps to 15°</li>
-    <li><kbd>1</kbd>–<kbd>5</kbd> camera presets</li>
+    <li><kbd>1</kbd>–<kbd>5</kbd> camera presets for the current area</li>
   </ul>
   <div style="text-align:right;margin-top:10px"><button class="primary" id="helpClose">Got it</button></div>
 </div></div>
@@ -284,7 +304,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 if (!window.fabric) { const l = document.getElementById('loading'); l.classList.add('err'); l.textContent = 'Could not load Fabric.js from the CDN. Check your internet connection and reload.'; throw new Error('fabric missing'); }
 
 /* =====================================================================
-   Small math helpers
+   Helpers
    ===================================================================== */
 const D2R = Math.PI / 180;
 const COARSE = matchMedia('(pointer: coarse)').matches;
@@ -294,9 +314,10 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
 const gauss = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
+const gaussA = (x, c, wUp, wDown) => gauss(x, c, x > c ? wUp : wDown);
 // von Mises angular bump (periodic, smooth); angles in degrees
 const vm = (thDeg, cDeg, k) => Math.exp(k * (Math.cos((thDeg - cDeg) * D2R) - 1));
-// monotone-ish keyframe interpolation (Catmull-Rom on uniform-ish keys)
+// keyframe interpolation (Catmull-Rom style)
 function keyInterp(keys, x) {
   if (x <= keys[0][0]) return keys[0][1];
   const n = keys.length;
@@ -308,67 +329,65 @@ function keyInterp(keys, x) {
   const m0 = (y1 - ym) / 2, m1 = (yp - y0) / 2;
   return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1;
 }
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const $ = (id) => document.getElementById(id);
+const PX_PER_CM = 40;               // design units: 40 px = 1 cm of real skin on every map
+const pxToCm = px => px / PX_PER_CM;
+
+const state = {
+  skin: '#d9a77f', skinDetail: 0.45, zones2d: true, grid: false, zones3d: false, context: true,
+  body: { shape: 0, build: 0.5, armCirc: 0 },   // shape: 0 masculine → 1 feminine · build: 0 slim → 1 strong · armCirc 0 = auto
+  region: 'leftArm', preset: null,
+};
+const BODY = { armCirc: 0 };       // derived values for the current build
 
 /* =====================================================================
-   Anatomical arm model (units: cm).
-   Arm space: Y up, +X lateral (outer), +Z anterior (front). Person faces +Z.
-   θ (deg) around the arm: 0 lateral · 90 front · 180 medial/inner · 270 back.
-   h (cm) = distance below armpit level along the arm (negative = over the shoulder cap).
+   ARM MODEL  (cm, "arm space": pivot under the armpit at the origin)
+   Y up, +X lateral (outer), +Z anterior (front). Person faces +Z.
+   θ (deg) around the arm: 0 lateral · 90 front · 180 inner · 270 back.
+   h = cm below armpit level along the arm (negative = over the shoulder cap).
    UV seam at θ = 225° (inner-back armpit / tricep crease).
    ===================================================================== */
-const SEAM = 225;
-const NI = 160;          // columns around
-const NJ = 200;          // rows along
-const PHI_MAX = 80 * D2R;  // how far the deltoid cap wraps over the top of the shoulder toward the neck
-const GAP = 2.4;         // pivot distance medial to the armpit skin
-const R_REF = 12.2;      // nominal radius used to convert cap angle to h
-const H_END = 35;        // forearm cut, cm below armpit
+const SEAM = 225, NI = 160, NJ = 200;
+const PHI_MAX = 80 * D2R;  // how far the deltoid cap wraps over the top of the shoulder
+const GAP = 2.4;           // pivot distance medial to the armpit skin
+const R_REF = 12.2;        // nominal radius used to convert cap angle to h
+const H_END = 35;          // forearm cut, cm below armpit
 const ELBOW_H = 21.5;
-const BEND = 18 * D2R;   // relaxed elbow flexion
-const ABDUCT = 7 * D2R;  // arm hangs slightly away from the body
-
+const BEND = 18 * D2R;     // relaxed elbow flexion
+const ABDUCT = 7 * D2R;    // arm hangs slightly away from the body
 const RX_KEYS = [[-18,4.0],[-14,4.3],[-8,4.6],[0,4.6],[8,4.45],[15,4.2],[21,4.25],[25,4.35],[30,4.05],[35,3.75]];
 const RZ_KEYS = [[-18,4.1],[-14,4.7],[-8,5.2],[0,4.8],[8,4.5],[15,4.05],[21,3.75],[25,3.95],[30,3.6],[35,3.3]];
-
+const AP = { m: 1, g: 1, len: 1 };   // muscle definition, girth scale, length scale (set from the Body sliders)
 const deltBottom = th => 1.5 + 8.5 * vm(th, 0, 2.4);
 
-function radius(th, h) {
+function armRadius(th, h) {
+  const m = AP.m, fm = 0.5 + 0.5 * m;
   const rx = keyInterp(RX_KEYS, h), rz = keyInterp(RZ_KEYS, h);
   const c = Math.cos(th * D2R), s = Math.sin(th * D2R);
   let r = 1 / Math.sqrt((c * c) / (rx * rx) + (s * s) / (rz * rz));
-  // Deltoid: broad lateral cap, V-shaped insertion lower on the outer midline
   const hb = deltBottom(th);
-  r += 1.85 * vm(th, 0, 1.05) * smooth(-16, -7.5, h) * (1 - smooth(hb - 9, hb, h));
-  // Biceps (front, slightly medial), tendon thins toward elbow crease
-  r += 0.95 * vm(th, 98, 2.6) * smooth(-1, 6.5, h) * (1 - smooth(12, 19.5, h));
-  // Triceps (back), flattens to tendon above olecranon
-  r += 0.85 * vm(th, 268, 1.7) * smooth(-7, 2, h) * (1 - smooth(9, 17.5, h));
-  // Inner-arm flat plane between biceps and triceps
-  r -= 0.42 * vm(th, 186, 4.5) * smooth(-3, 3, h) * (1 - smooth(13, 18.5, h));
-  // Elbow landmarks
-  r += 0.55 * vm(th, 270, 6) * gauss(h, ELBOW_H, 2.1);         // olecranon
-  r += 0.45 * vm(th, 192, 7) * gauss(h, ELBOW_H - 0.6, 1.5);   // medial epicondyle
-  r -= 0.35 * vm(th, 92, 4) * gauss(h, ELBOW_H + 0.3, 1.7);    // crease
-  // Forearm muscle masses
+  r += m * 1.85 * vm(th, 0, 1.05) * smooth(-16, -7.5, h) * (1 - smooth(hb - 9, hb, h));     // deltoid
+  r += m * 0.95 * vm(th, 98, 2.6) * smooth(-1, 6.5, h) * (1 - smooth(12, 19.5, h));         // biceps
+  r += m * 0.85 * vm(th, 268, 1.7) * smooth(-7, 2, h) * (1 - smooth(9, 17.5, h));          // triceps
+  r -= m * 0.42 * vm(th, 186, 4.5) * smooth(-3, 3, h) * (1 - smooth(13, 18.5, h));          // inner-arm flat
+  r += 0.55 * vm(th, 270, 6) * gauss(h, ELBOW_H, 2.1);                                        // olecranon
+  r += 0.45 * vm(th, 192, 7) * gauss(h, ELBOW_H - 0.6, 1.5);                                  // medial epicondyle
+  r -= 0.35 * vm(th, 92, 4) * gauss(h, ELBOW_H + 0.3, 1.7);                                   // crease
   const fa = smooth(17.5, 22.5, h) * (1 - smooth(25, 36, h));
-  r += 0.9 * vm(th, 52, 3) * fa;                                 // brachioradialis
-  r += 0.55 * vm(th, 138, 2.4) * smooth(20, 24, h) * (1 - smooth(27, 37, h)); // flexors
-  r += 0.35 * vm(th, 318, 2.4) * smooth(20, 24, h) * (1 - smooth(27, 37, h)); // extensors
-  return r;
+  r += fm * 0.9 * vm(th, 52, 3) * fa;                                                         // brachioradialis
+  r += fm * 0.55 * vm(th, 138, 2.4) * smooth(20, 24, h) * (1 - smooth(27, 37, h));           // flexors
+  r += fm * 0.35 * vm(th, 318, 2.4) * smooth(20, 24, h) * (1 - smooth(27, 37, h));           // extensors
+  return r * AP.g;
 }
-
 const thetaOf = i => SEAM - 360 * i / NI;   // u increases left→right as seen from outside the arm
-
-// rows: cap fan rows first (t ∈ [0, TF]) then straight/bend/forearm rows
-const L_CAP = R_REF * PHI_MAX;
-const TF = L_CAP / (L_CAP + H_END);
+const L_CAP = R_REF * PHI_MAX, TF = L_CAP / (L_CAP + H_END);
 function rowParams(j) {
   const t = j / NJ;
   if (t < TF) { const phi = PHI_MAX * (1 - t / TF); return { phi, h: -R_REF * phi }; }
   return { phi: 0, h: H_END * (t - TF) / (1 - TF) };
 }
-
-// centerline for h ≥ 0 (straight then elbow bend), integrated numerically
+// centerline below the armpit (straight, then the elbow bend)
 const centerCache = [];
 function buildCenterline(x0) {
   centerCache.length = 0;
@@ -376,7 +395,7 @@ function buildCenterline(x0) {
   for (let h = 0; h <= H_END + 0.06; h += step) {
     centerCache.push({ h, x: x0, y, z, g: -BEND * smooth(ELBOW_H - 3, ELBOW_H + 3, h) });
     const g = -BEND * smooth(ELBOW_H - 3, ELBOW_H + 3, h + step / 2);
-    y += -Math.cos(g) * step; z += -Math.sin(g) * step;
+    y += -Math.cos(g) * step * AP.len; z += -Math.sin(g) * step * AP.len;
   }
 }
 function centerAt(h) {
@@ -384,149 +403,366 @@ function centerAt(h) {
   const i = Math.floor(k), f = k - i, a = centerCache[i], b = centerCache[i + 1];
   return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f), g: lerp(a.g, b.g, f) };
 }
-
-// Abduction: rotate the whole arm about the Z axis through the shoulder joint centre
-const JOINT = new THREE.Vector3(6.5, 6.5, 0);
-const abductM = new THREE.Matrix4().makeTranslation(JOINT.x, JOINT.y, JOINT.z)
-  .multiply(new THREE.Matrix4().makeRotationZ(ABDUCT))
-  .multiply(new THREE.Matrix4().makeTranslation(-JOINT.x, -JOINT.y, -JOINT.z));
-
+// circumference of the reference ring (h = 8, straight part) for the current muscle/length settings
+function refCircumference() {
+  let acc = 0, px = 0, pz = 0;
+  for (let i = 0; i <= 720; i++) { const th = i / 2, r = armRadius(th, 8), x = r * Math.cos(th * D2R), z = r * Math.sin(th * D2R); if (i) acc += Math.hypot(x - px, z - pz); px = x; pz = z; }
+  return acc;
+}
 function buildArmGrid() {
-  const rM0 = radius(180, 0);
+  const rM0 = armRadius(180, 0);
   buildCenterline(GAP + rM0);
-  const P = new Float32Array((NI + 1) * (NJ + 1) * 3);
-  const rowH = new Float32Array(NJ + 1);
+  const J = new THREE.Vector3(6.5 * AP.g, 6.5 * AP.g, 0);
+  const M = new THREE.Matrix4().makeTranslation(J.x, J.y, J.z).multiply(new THREE.Matrix4().makeRotationZ(ABDUCT)).multiply(new THREE.Matrix4().makeTranslation(-J.x, -J.y, -J.z));
+  const MR = new THREE.Matrix4().makeRotationZ(ABDUCT);
+  const P = new Float32Array((NI + 1) * (NJ + 1) * 3), rowH = new Float32Array(NJ + 1);
+  const rings = [];   // per row: centre, local axes and h (for "hidden under the arm" tests on the torso)
   const v = new THREE.Vector3();
   for (let j = 0; j <= NJ; j++) {
     const { phi, h } = rowParams(j);
     rowH[j] = h;
     let C, L, A;
     if (phi > 0) {
-      L = new THREE.Vector3(Math.cos(phi), Math.sin(phi), 0);
-      A = new THREE.Vector3(0, 0, 1);
-      C = L.clone().multiplyScalar(GAP + radius(180, h));
+      L = new THREE.Vector3(Math.cos(phi), Math.sin(phi), 0); A = new THREE.Vector3(0, 0, 1);
+      C = L.clone().multiplyScalar(GAP + armRadius(180, h));
     } else {
       const c = centerAt(h);
-      C = new THREE.Vector3(c.x, c.y, c.z);
-      L = new THREE.Vector3(1, 0, 0);
-      A = new THREE.Vector3(0, -Math.sin(c.g), Math.cos(c.g));
+      C = new THREE.Vector3(c.x, c.y, c.z); L = new THREE.Vector3(1, 0, 0); A = new THREE.Vector3(0, -Math.sin(c.g), Math.cos(c.g));
     }
     for (let i = 0; i <= NI; i++) {
-      const th = thetaOf(i % NI);
-      const r = radius(th, h);
-      const c = Math.cos(th * D2R), s = Math.sin(th * D2R);
-      v.set(C.x + r * (c * L.x + s * A.x), C.y + r * (c * L.y + s * A.y), C.z + r * (c * L.z + s * A.z)).applyMatrix4(abductM);
-      const k = (j * (NI + 1) + i) * 3;
-      P[k] = v.x; P[k + 1] = v.y; P[k + 2] = v.z;
+      const th = thetaOf(i % NI), r = armRadius(th, h), c = Math.cos(th * D2R), s = Math.sin(th * D2R);
+      v.set(C.x + r * (c * L.x + s * A.x), C.y + r * (c * L.y + s * A.y), C.z + r * (c * L.z + s * A.z)).applyMatrix4(M);
+      const k = (j * (NI + 1) + i) * 3; P[k] = v.x; P[k + 1] = v.y; P[k + 2] = v.z;
     }
+    rings.push({ c: C.clone().applyMatrix4(M), L: L.clone().applyMatrix4(MR), A: A.clone().applyMatrix4(MR), h });
   }
-  return { P, rowH };
+  return { P, rowH, rings };
 }
-
-/* ---------- UV: area-faithful "sleeve pattern" unwrap ----------
-   u = arc length around each ring, measured from the front-outer centre line (θ=45°)
-   v = arc length down each column, measured from a straight reference ring mid upper arm
-   → widths and lengths on the flat map are true centimetres; the shoulder cap appears
-     as a curved "sleeve cap" at the top, exactly like a tailor's sleeve pattern. */
-const PX_PER_CM = 40;
-const MARGIN_CM = 1.6;
-function computeUV(P) {
-  const idx = (i, j) => (j * (NI + 1) + i) * 3;
+function gridNormals(P, NC, NR, wrap) {   // outward normals of a (NC+1)×(NR+1) grid; wrap = columns form a closed ring
+  const N = new Float32Array(P.length);
+  const at = (i, j) => { if (wrap) i = ((i % NC) + NC) % NC; else i = clamp(i, 0, NC); j = clamp(j, 0, NR); const k = (j * (NC + 1) + i) * 3; return [P[k], P[k + 1], P[k + 2]]; };
+  for (let j = 0; j <= NR; j++) for (let i = 0; i <= NC; i++) {
+    const a = at(i + 1, j), b = at(i - 1, j), c = at(i, j + 1), d = at(i, j - 1);
+    const ti = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tj = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
+    let nx = tj[1] * ti[2] - tj[2] * ti[1], ny = tj[2] * ti[0] - tj[0] * ti[2], nz = tj[0] * ti[1] - tj[1] * ti[0];
+    const L = Math.hypot(nx, ny, nz) || 1, k = (j * (NC + 1) + i) * 3;
+    N[k] = nx / L; N[k + 1] = ny / L; N[k + 2] = nz / L;
+  }
+  return N;
+}
+/* UV: area-faithful unwrap (cm). u = arc length along each ring from a centre column,
+   v = arc length along each column from a reference row. Widths and lengths are true cm. */
+function unwrapGrid(P, NC, NR, ic, jRef) {
+  const idx = (i, j) => (j * (NC + 1) + i) * 3;
   const dist = (a, b) => Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]);
-  const U = new Float32Array((NI + 1) * (NJ + 1)), V = new Float32Array((NI + 1) * (NJ + 1));
-  const ic = NI / 2;
-  let jRef = 0; while (rowParams(jRef).h < 8) jRef++;
-  for (let j = 0; j <= NJ; j++) {
+  const n = (NC + 1) * (NR + 1), U = new Float32Array(n), V = new Float32Array(n);
+  for (let j = 0; j <= NR; j++) {
     let acc = 0; const row = [0];
-    for (let i = 1; i <= NI; i++) { acc += dist(idx(i, j), idx(i - 1, j)); row.push(acc); }
-    for (let i = 0; i <= NI; i++) U[j * (NI + 1) + i] = row[i] - row[ic];
+    for (let i = 1; i <= NC; i++) { acc += dist(idx(i, j), idx(i - 1, j)); row.push(acc); }
+    for (let i = 0; i <= NC; i++) U[j * (NC + 1) + i] = row[i] - row[ic];
   }
-  for (let i = 0; i <= NI; i++) {
-    V[jRef * (NI + 1) + i] = 0;
-    for (let j = jRef - 1; j >= 0; j--) V[j * (NI + 1) + i] = V[(j + 1) * (NI + 1) + i] - dist(idx(i, j), idx(i, j + 1));
-    for (let j = jRef + 1; j <= NJ; j++) V[j * (NI + 1) + i] = V[(j - 1) * (NI + 1) + i] + dist(idx(i, j), idx(i, j - 1));
+  for (let i = 0; i <= NC; i++) {
+    V[jRef * (NC + 1) + i] = 0;
+    for (let j = jRef - 1; j >= 0; j--) V[j * (NC + 1) + i] = V[(j + 1) * (NC + 1) + i] - dist(idx(i, j), idx(i, j + 1));
+    for (let j = jRef + 1; j <= NR; j++) V[j * (NC + 1) + i] = V[(j - 1) * (NC + 1) + i] + dist(idx(i, j), idx(i, j - 1));
   }
-  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
-  for (let k = 0; k < U.length; k++) { minU = Math.min(minU, U[k]); maxU = Math.max(maxU, U[k]); minV = Math.min(minV, V[k]); maxV = Math.max(maxV, V[k]); }
-  const Wcm = maxU - minU + 2 * MARGIN_CM, Hcm = maxV - minV + 2 * MARGIN_CM;
-  const DW = Math.round(Wcm * PX_PER_CM), DH = Math.round(Hcm * PX_PER_CM);
-  // design-pixel coordinates of every grid vertex
-  const X = new Float32Array(U.length), Y = new Float32Array(U.length);
-  for (let k = 0; k < U.length; k++) { X[k] = (U[k] - minU + MARGIN_CM) * PX_PER_CM; Y[k] = (V[k] - minV + MARGIN_CM) * PX_PER_CM; }
-  return { X, Y, DW, DH, jRef };
-}
-
-const grid = buildArmGrid();
-const uvmap = computeUV(grid.P);
-const DW = uvmap.DW, DH = uvmap.DH;
-
-// (θ, h) → design px, bilinear over the grid
-function mapTH(th, h) {
-  let fi = ((SEAM - th) / 360) * NI; fi = ((fi % NI) + NI) % NI;
-  const rowH = grid.rowH;
-  h = clamp(h, rowH[0], rowH[NJ]);
-  let lo = 0, hi = NJ; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rowH[m] <= h) lo = m; else hi = m; }
-  const fj = lo + (h - rowH[lo]) / Math.max(1e-6, rowH[hi] - rowH[lo]);
-  const i0 = Math.floor(fi), i1 = Math.min(NI, i0 + 1), a = fi - i0;
-  const j0 = Math.floor(fj), j1 = Math.min(NJ, j0 + 1), b = fj - j0;
-  const k = (i, j) => j * (NI + 1) + i;
-  const bl = (A) => lerp(lerp(A[k(i0, j0)], A[k(i1, j0)], a), lerp(A[k(i0, j1)], A[k(i1, j1)], a), b);
-  return { x: bl(uvmap.X), y: bl(uvmap.Y) };
-}
-// outline of the whole pattern (design px)
-const outline = (() => {
-  const pts = [], k = (i, j) => j * (NI + 1) + i, X = uvmap.X, Y = uvmap.Y;
-  for (let i = 0; i <= NI; i++) pts.push([X[k(i, 0)], Y[k(i, 0)]]);
-  for (let j = 1; j <= NJ; j++) pts.push([X[k(NI, j)], Y[k(NI, j)]]);
-  for (let i = NI - 1; i >= 0; i--) pts.push([X[k(i, NJ)], Y[k(i, NJ)]]);
-  for (let j = NJ - 1; j > 0; j--) pts.push([X[k(0, j)], Y[k(0, j)]]);
-  return pts;
-})();
-
-/* ---------- anatomical zones (θ ranges listed in left→right map order) ---------- */
-const H_TOP = -40;
-const ZONES = [
-  { key: 'delt', name: 'Outer Shoulder / Deltoid Cap', color: '#ff8a5b', th: [100, -100], top: () => H_TOP, bot: th => Math.max(deltBottom(th), 0.5) },
-  { key: 'front', name: 'Front Bicep', color: '#7bd88f', th: [132, 58], top: th => Math.max(deltBottom(th), 1.5), bot: () => 17 },
-  { key: 'inner', name: 'Inner Bicep', color: '#c39bff', th: [222, 132], top: () => 0.5, bot: () => 17 },
-  { key: 'tri', name: 'Outer Upper Arm / Tricep', color: '#5cc2ff', th: [58, -128], top: th => Math.max(deltBottom(th), 1.5), bot: () => 17.5 },
-  { key: 'elbow', name: 'Elbow Crease', color: '#ffd54a', th: [140, 40], top: () => 17.5, bot: () => 25 },
-];
-function zonePolygon(z) {
-  const pts = [], N = 48, [a, b] = z.th;
-  for (let n = 0; n <= N; n++) { const th = lerp(a, b, n / N); const p = mapTH(th, z.top(th)); pts.push([p.x, p.y]); }
-  for (let n = 0; n <= 20; n++) { const p = mapTH(b, lerp(z.top(b), z.bot(b), n / 20)); pts.push([p.x, p.y]); }
-  for (let n = N; n >= 0; n--) { const th = lerp(a, b, n / N); const p = mapTH(th, z.bot(th)); pts.push([p.x, p.y]); }
-  for (let n = 20; n >= 0; n--) { const p = mapTH(a, lerp(z.top(a), z.bot(a), n / 20)); pts.push([p.x, p.y]); }
-  return pts;
-}
-for (const z of ZONES) {
-  z.poly = zonePolygon(z);
-  const thMid = (z.th[0] + z.th[1]) / 2;
-  const hMid = z.key === 'delt' ? -5.5 : (Math.max(z.top(thMid), -12) + z.bot(thMid)) / 2;
-  z.label = mapTH(thMid, hMid);
+  return { U, V };
 }
 
 /* =====================================================================
-   Skin base + overlays (all rendered at design resolution)
+   TORSO MODEL  (same space; torso centre at x = TP.xmid; y = cm from armpit level)
+   ψ (deg) around the body: 0 front centre · 90 person's left side · 180 spine · 270/−90 right side.
+   Two maps: FRONT spans ψ −115…115 (chest, stomach and both rib sides), BACK spans ψ 115…245.
    ===================================================================== */
-const state = {
-  skin: '#d9a77f', skinDetail: 0.45, zones2d: true, grid: false, zones3d: false, torso: true,
-  armCirc: 0, // user calibration, cm
+const NTJ = 180, TOR_TOP = 19, TOR_BOT = -44, PSI_STEP = 2.5;
+const PANELS = { front: { psi0: -115, psi1: 115, center: 0 }, back: { psi0: 115, psi1: 245, center: 180 } };
+const T_REF_Y = -10;
+// y, half-width, half-depth, superellipse exponent, z-centre   (masculine / feminine bases)
+const TORSO_M = [
+  [-44, 13.6, 9.7, 2.3, 0.4], [-36, 13.2, 9.5, 2.3, 0.2], [-28, 13.3, 9.8, 2.35, 0], [-20, 14.0, 10.0, 2.4, 0],
+  [-14, 14.7, 10.0, 2.4, 0], [-6, 15.1, 10.1, 2.5, -0.2], [0, 15.4, 10.0, 2.6, -0.4], [4, 15.9, 9.7, 2.6, -0.7],
+  [8, 15.7, 9.0, 2.5, -1.0], [10.5, 14.8, 7.9, 2.4, -1.2], [11.5, 13.6, 7.2, 2.35, -1.3], [12.5, 11.6, 6.6, 2.3, -1.4],
+  [13.5, 9.2, 6.1, 2.2, -1.4], [14.3, 7.4, 5.8, 2.1, -1.3], [15.2, 6.4, 5.6, 2.0, -1.2], [17, 6.0, 5.5, 2.0, -1.0], [19, 5.9, 5.4, 2.0, -0.8],
+];
+const TORSO_F = [
+  [-44, 16.0, 10.4, 2.3, -0.7], [-38, 14.9, 9.8, 2.3, -0.4], [-30, 12.9, 8.9, 2.3, 0], [-22, 12.9, 8.9, 2.35, 0],
+  [-14, 13.5, 9.0, 2.4, 0], [-6, 13.9, 9.2, 2.5, -0.2], [0, 14.1, 9.1, 2.6, -0.4], [4, 14.5, 8.8, 2.6, -0.6],
+  [8, 14.3, 8.2, 2.5, -0.9], [10.5, 13.5, 7.2, 2.4, -1.1], [11.5, 12.4, 6.6, 2.35, -1.2], [12.5, 10.6, 6.1, 2.3, -1.3],
+  [13.5, 8.5, 5.6, 2.2, -1.3], [14.3, 6.8, 5.3, 2.1, -1.2], [15.2, 5.8, 5.0, 2.0, -1.1], [17, 5.4, 4.9, 2.0, -0.9], [19, 5.3, 4.8, 2.0, -0.7],
+];
+const colKeys = (T, n) => T.map(k => [k[0], k[n]]);
+const TK = { M: [1, 2, 3, 4].map(n => colKeys(TORSO_M, n)), F: [1, 2, 3, 4].map(n => colKeys(TORSO_F, n)) };
+const TP = { xmid: -13.2, mT: 1, fem: 0, len: 1, wf: 1 };
+function torsoShape(y) {   // y in "normalised" cm (before the length scale)
+  const f = TP.fem, w = TP.wf;
+  return [
+    lerp(keyInterp(TK.M[0], y), keyInterp(TK.F[0], y), f) * w,
+    lerp(keyInterp(TK.M[1], y), keyInterp(TK.F[1], y), f) * w,
+    lerp(keyInterp(TK.M[2], y), keyInterp(TK.F[2], y), f),
+    lerp(keyInterp(TK.M[3], y), keyInterp(TK.F[3], y), f),
+  ];
+}
+function torsoBump(psi, y) {
+  const mT = TP.mT, f = TP.fem, mc = 1 - f;
+  let d = 0;
+  for (const s of [-1, 1]) {
+    const pb = -15.5 + 7 * smooth(30, 80, s * psi);                                                    // pec lower edge rises toward the armpit
+    d += 1.25 * mT * mc * vm(psi, s * 32, 5.5) * smooth(pb - 3.5, pb + 1.5, y) * (1 - smooth(2, 9, y));  // pectorals
+    d += 4.0 * f * vm(psi, s * 31, 9) * gaussA(y, -13, 6.5, 4.2);                                         // breasts
+    d += 1.0 * mT * mc * vm(psi, s * 125, 6) * gauss(y, -9, 7);                                           // lats
+    d += (0.9 * mT * mc + 0.45 * f) * vm(psi, 180 - s * 32, 9) * smooth(-15, -8, y) * (1 - smooth(1, 8, y)); // shoulder blades
+    d += 0.45 * vm(psi, 180 - s * 13, 40) * gauss(y, -31, 9);                                              // erector ridges
+  }
+  d -= 0.5 * mc * mT * vm(psi, 0, 40) * smooth(-17, -11, y) * (1 - smooth(2, 7, y));                     // sternum groove
+  d += (0.45 - 0.15 * f) * vm(psi, 0, 1.4) * gauss(y, -32, 9);                                            // soft belly
+  d -= 0.6 * vm(psi, 0, 900) * gauss(y, -29, 0.9);                                                        // navel
+  d -= (0.35 + 0.45 * gauss(y, -30, 10)) * vm(psi, 180, 70) * (1 - smooth(10, 14, y));                   // spine groove
+  d += 0.7 * mT * vm(psi, 180, 1.3) * gauss(y, 10, 4);                                                    // upper trapezius
+  return d;
+}
+function torsoPoint(psi, y, out) {
+  const [a, b, n, zc] = torsoShape(y);
+  const s = Math.sin(psi * D2R), c = Math.cos(psi * D2R), e = 2 / n;
+  const bx = a * Math.sign(s) * Math.pow(Math.abs(s), e), bz = b * Math.sign(c) * Math.pow(Math.abs(c), e);
+  let gx = Math.sign(bx) * Math.pow(Math.abs(bx / a), n - 1) / a, gz = Math.sign(bz) * Math.pow(Math.abs(bz / b), n - 1) / b;
+  const gl = Math.hypot(gx, gz) || 1; gx /= gl; gz /= gl;
+  const d = torsoBump(psi, y);
+  return out.set(TP.xmid + bx + gx * d, y * TP.len, zc + bz + gz * d);
+}
+const tRowY = j => TOR_TOP + (TOR_BOT - TOR_TOP) * j / NTJ;
+
+/* =====================================================================
+   Map frames. Fixed per area so saved layouts stay put when the body
+   settings change. Anchor = map position of the centre column on the
+   reference row. (Left-arm anchor kept compatible with v1 layouts.)
+   ===================================================================== */
+const FRAME = {
+  arm: { DW: 2320, DH: 2720, AX: 1090, AY: 1500 },
+  front: { DW: 2720, DH: 3000, AX: 1360, AY: 1500 },
+  back: { DW: 1700, DH: 3000, AX: 850, AY: 1500 },
 };
+const V1_ANCHOR = { x: 743.596, y: 1132.060 };   // where (θ=45°, h=8) sat in the v1 single-arm map
+
+/* =====================================================================
+   Regions (one map + one texture each)
+   ===================================================================== */
+const REG = {
+  leftArm: { key: 'leftArm', label: 'Left arm', kind: 'arm', side: 1, part: 'leftArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.45 : 0.75 },
+  rightArm: { key: 'rightArm', label: 'Right arm', kind: 'arm', side: -1, part: 'rightArm', frame: FRAME.arm, texScale: SMALL_DEVICE ? 0.45 : 0.75 },
+  front: { key: 'front', label: 'Chest & stomach', kind: 'torso', panel: 'front', part: 'torso', frame: FRAME.front, texScale: SMALL_DEVICE ? 0.33 : 0.6 },
+  back: { key: 'back', label: 'Back', kind: 'torso', panel: 'back', part: 'torso', frame: FRAME.back, texScale: SMALL_DEVICE ? 0.33 : 0.6 },
+};
+const REG_ORDER = ['leftArm', 'rightArm', 'front', 'back'];
+for (const R of Object.values(REG)) {
+  R.DW = R.frame.DW; R.DH = R.frame.DH; R.objects = []; R.texDirty = true;
+  R.texCanvas = mkCanvas(Math.round(R.DW * R.texScale), Math.round(R.DH * R.texScale));
+  R.texCtx = R.texCanvas.getContext('2d');
+}
+
+function bilinearMap(R, fi, fj) {   // fractional column/row → design px
+  const NC = R.NC, NR = R.NR;
+  fi = clamp(fi, 0, NC); fj = clamp(fj, 0, NR);
+  const i0 = Math.min(Math.floor(fi), NC - 1), j0 = Math.min(Math.floor(fj), NR - 1), a = fi - i0, b = fj - j0;
+  const k = (i, j) => j * (NC + 1) + i;
+  const bl = (A) => lerp(lerp(A[k(i0, j0)], A[k(i0 + 1, j0)], a), lerp(A[k(i0, j0 + 1)], A[k(i0 + 1, j0 + 1)], a), b);
+  return { x: bl(R.X), y: bl(R.Y) };
+}
+function gridOutline(R) {
+  const pts = [], k = (i, j) => j * (R.NC + 1) + i, X = R.X, Y = R.Y, NC = R.NC, NR = R.NR;
+  for (let i = 0; i <= NC; i++) pts.push([X[k(i, 0)], Y[k(i, 0)]]);
+  for (let j = 1; j <= NR; j++) pts.push([X[k(NC, j)], Y[k(NC, j)]]);
+  for (let i = NC - 1; i >= 0; i--) pts.push([X[k(i, NR)], Y[k(i, NR)]]);
+  for (let j = NR - 1; j > 0; j--) pts.push([X[k(0, j)], Y[k(0, j)]]);
+  return pts;
+}
+const toPath = (pts) => { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
+function zonePoly(map, z) {   // region in (a, b) param space → polygon (design px)
+  const pts = [], N = 48, [a0, a1] = z.a;
+  for (let n = 0; n <= N; n++) { const a = lerp(a0, a1, n / N); const p = map(a, z.top(a)); pts.push([p.x, p.y]); }
+  for (let n = 0; n <= 20; n++) { const p = map(a1, lerp(z.top(a1), z.bot(a1), n / 20)); pts.push([p.x, p.y]); }
+  for (let n = N; n >= 0; n--) { const a = lerp(a0, a1, n / N); const p = map(a, z.bot(a)); pts.push([p.x, p.y]); }
+  for (let n = 20; n >= 0; n--) { const p = map(a0, lerp(z.top(a0), z.bot(a0), n / 20)); pts.push([p.x, p.y]); }
+  return pts;
+}
+function finishRegion(R, zoneDefs, guideDefs) {
+  R.outline = gridOutline(R); R.outlinePath = toPath(R.outline);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of R.outline) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  R.bbox = { x0, y0, x1, y1 };
+  R.zones = zoneDefs.map(z => {
+    const poly = zonePoly(R.map, z), aMid = (z.a[0] + z.a[1]) / 2;
+    const lab = z.lab ? R.map(z.lab[0], z.lab[1]) : R.map(aMid, (Math.max(z.top(aMid), -14) + z.bot(aMid)) / 2);
+    return { name: z.name, color: z.color, poly, path: toPath(poly), label: lab };
+  });
+  R.guides = guideDefs.map(g => ({ ...g, pts: g.pts.map(([a, b]) => { const p = R.map(a, b); return [p.x, p.y]; }), at: g.at && R.map(g.at[0], g.at[1]) }));
+}
+
+/* ---- arm regions ---- */
+const ARM_ZONES = [
+  { name: 'Outer Shoulder / Deltoid Cap', color: '#ff8a5b', a: [100, -100], top: () => -40, bot: th => Math.max(deltBottom(th), 0.5), lab: [0, -5.5] },
+  { name: 'Front Bicep', color: '#7bd88f', a: [132, 58], top: th => Math.max(deltBottom(th), 1.5), bot: () => 17 },
+  { name: 'Inner Bicep', color: '#c39bff', a: [222, 132], top: () => 0.5, bot: () => 17 },
+  { name: 'Outer Upper Arm / Tricep', color: '#5cc2ff', a: [58, -128], top: th => Math.max(deltBottom(th), 1.5), bot: () => 17.5 },
+  { name: 'Elbow Crease', color: '#ffd54a', a: [140, 40], top: () => 17.5, bot: () => 25 },
+];
+function armGuides() {
+  const line = (th) => { const pts = []; for (let h = -14; h <= H_END; h += 0.5) pts.push([th, h]); return pts; };
+  const g = [[180, 'INNER MIDLINE'], [90, 'FRONT MIDLINE'], [0, 'OUTER MIDLINE'], [270, 'BACK MIDLINE']].map(([th, label]) => ({ pts: line(th), label, at: [th, H_END - 0.9] }));
+  const elbow = []; for (let th = SEAM; th >= SEAM - 360; th -= 2) elbow.push([th, ELBOW_H]);
+  g.push({ pts: elbow, label: 'ELBOW LINE', at: [SEAM - 18, ELBOW_H - 0.7], align: 'left' });
+  g.push({ pts: [], label: '▲ top of shoulder (acromion)', at: [0, -15.5] });
+  return g;
+}
+function applyArmRegion(R, arm, uv, mirror) {
+  const n = (NI + 1) * (NJ + 1), F = R.frame;
+  R.NC = NI; R.NR = NJ; R.rowH = arm.rowH;
+  R.X = new Float32Array(n); R.Y = new Float32Array(n);
+  for (let k = 0; k < n; k++) { const x = uv.U[k] * PX_PER_CM + F.AX; R.X[k] = mirror ? F.DW - x : x; R.Y[k] = uv.V[k] * PX_PER_CM + F.AY; }
+  R.P = new Float32Array(arm.P); R.N = new Float32Array(arm.N);
+  if (mirror) for (let k = 0; k < n; k++) { R.P[k * 3] = 2 * TP.xmid - R.P[k * 3]; R.N[k * 3] = -R.N[k * 3]; }
+  R.flip = mirror;
+  R.map = (th, h) => {
+    let fi = ((SEAM - th) / 360) * NI; fi = ((fi % NI) + NI) % NI;
+    if (Math.abs(fi) < 1e-9 && th < SEAM - 180) fi = NI;   // right-hand seam edge
+    const rowH = R.rowH; h = clamp(h, rowH[0], rowH[NJ]);
+    let lo = 0, hi = NJ; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rowH[m] <= h) lo = m; else hi = m; }
+    return bilinearMap(R, fi, lo + (h - rowH[lo]) / Math.max(1e-6, rowH[hi] - rowH[lo]));
+  };
+  finishRegion(R, ARM_ZONES, armGuides());
+  const sl = R.map(SEAM - 0.01, 8), sr = R.map(SEAM - 359.99, 8);
+  R.seams = [{ x: Math.min(sl.x, sr.x) - 16, y: sl.y, rot: -Math.PI / 2, text: 'SEAM · inner-back armpit crease' }, { x: Math.max(sl.x, sr.x) + 16, y: sr.y, rot: Math.PI / 2, text: 'SEAM · inner-back armpit crease' }];
+  R.drop = R.map(45, 6); R.hiddenPath = null;
+}
+
+/* ---- torso regions ---- */
+const FRONT_ZONES = [
+  { name: 'Right ribs', color: '#5cc2ff', a: [-112, -74], top: () => -4, bot: () => -32 },
+  { name: 'Right chest', color: '#ff8a5b', a: [-72, -7], top: () => 9, bot: () => -17 },
+  { name: 'Sternum', color: '#ffd54a', a: [-6, 6], top: () => 6, bot: () => -22, lab: [0, -19] },
+  { name: 'Left chest', color: '#ff8a5b', a: [7, 72], top: () => 9, bot: () => -17 },
+  { name: 'Left ribs', color: '#5cc2ff', a: [74, 112], top: () => -4, bot: () => -32 },
+  { name: 'Stomach', color: '#7bd88f', a: [-58, 58], top: () => -23, bot: () => -42, lab: [0, -36] },
+];
+const BACK_ZONES = [
+  { name: 'Left shoulder blade', color: '#ff8a5b', a: [118, 172], top: () => 9, bot: () => -16 },
+  { name: 'Right shoulder blade', color: '#ff8a5b', a: [188, 242], top: () => 9, bot: () => -16 },
+  { name: 'Back of neck', color: '#ffd54a', a: [152, 208], top: () => 19, bot: () => 13, lab: [180, 16.5] },
+  { name: 'Spine', color: '#c39bff', a: [173, 187], top: () => 12, bot: () => -42, lab: [180, 2] },
+  { name: 'Mid back', color: '#5cc2ff', a: [122, 238], top: () => -16.5, bot: () => -29.5, lab: [150, -23] },
+  { name: 'Lower back', color: '#7bd88f', a: [128, 232], top: () => -30, bot: () => -42, lab: [210, -36] },
+];
+function torsoGuides(panel) {
+  const vline = (psi) => { const pts = []; for (let y = TOR_TOP; y >= TOR_BOT; y -= 0.5) pts.push([psi, y]); return pts; };
+  const hline = (y) => { const pts = []; for (let p = PANELS[panel].psi0; p <= PANELS[panel].psi1; p += 1) pts.push([p, y]); return pts; };
+  const g = [];
+  if (panel === 'front') {
+    g.push({ pts: vline(0), label: 'CENTRE LINE', at: [0, TOR_BOT + 1.2] });
+    g.push({ pts: vline(-90), label: 'R SIDE', at: [-90, TOR_BOT + 1.2] }, { pts: vline(90), label: 'L SIDE', at: [90, TOR_BOT + 1.2] });
+    g.push({ pts: [], label: '◦ navel', at: [0, -29.2] });
+    g.push({ pts: [], label: 'person’s right ◀', at: [-60, TOR_TOP - 1], align: 'center' }, { pts: [], label: '▶ person’s left', at: [60, TOR_TOP - 1], align: 'center' });
+  } else {
+    g.push({ pts: vline(180), label: 'SPINE', at: [180, TOR_BOT + 1.2] });
+    g.push({ pts: vline(90), label: 'L SIDE', at: [90, TOR_BOT + 1.2] }, { pts: vline(270), label: 'R SIDE', at: [270, TOR_BOT + 1.2] });
+    g.push({ pts: [], label: '◀ person’s left', at: [140, TOR_TOP - 1], align: 'center' }, { pts: [], label: 'person’s right ▶', at: [220, TOR_TOP - 1], align: 'center' });
+  }
+  g.push({ pts: hline(0), label: 'ARMPIT LEVEL', at: [PANELS[panel].psi0 + 8, 0.7], align: 'left' });
+  return g;
+}
+// is a torso point inside an arm? (used to shade map areas the arms cover)
+function insideArm(arm, x, y, z) {
+  const rg = arm.rings;
+  for (let j = 0; j < rg.length - 2; j += 2) {
+    const a = rg[j], b = rg[j + 2];
+    const ex = b.c.x - a.c.x, ey = b.c.y - a.c.y, ez = b.c.z - a.c.z, l2 = ex * ex + ey * ey + ez * ez || 1;
+    const t = ((x - a.c.x) * ex + (y - a.c.y) * ey + (z - a.c.z) * ez) / l2;
+    if (t < -0.6 || t > 1.6) continue;
+    const r = t < 0.5 ? a : b;
+    const dx = x - r.c.x, dy = y - r.c.y, dz = z - r.c.z;
+    const ax = r.L.y * r.A.z - r.L.z * r.A.y, ay = r.L.z * r.A.x - r.L.x * r.A.z, az = r.L.x * r.A.y - r.L.y * r.A.x;   // ring normal
+    const off = dx * ax + dy * ay + dz * az;
+    if (Math.abs(off) > 1.6) continue;
+    const u = dx * r.L.x + dy * r.L.y + dz * r.L.z, w = dx * r.A.x + dy * r.A.y + dz * r.A.z;
+    const rad = Math.hypot(u, w), th = Math.atan2(w, u) / D2R;
+    if (rad < armRadius(th, r.h) - 0.25) return true;
+  }
+  return false;
+}
+function applyTorsoRegion(R, arm) {
+  const pn = PANELS[R.panel], NC = Math.round((pn.psi1 - pn.psi0) / PSI_STEP), F = R.frame;
+  const ext = NC + 3, NR = NTJ;
+  // extended grid (one extra column each side) so normals match across the side seams
+  const E = new Float32Array(ext * (NR + 1) * 3), v = new THREE.Vector3();
+  for (let j = 0; j <= NR; j++) for (let k = 0; k < ext; k++) {
+    torsoPoint(pn.psi0 + (k - 1) * PSI_STEP, tRowY(j), v); const q = (j * ext + k) * 3; E[q] = v.x; E[q + 1] = v.y; E[q + 2] = v.z;
+  }
+  const n = (NC + 1) * (NR + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+  const g = (k, j) => { j = clamp(j, 0, NR); const q = (j * ext + k) * 3; return [E[q], E[q + 1], E[q + 2]]; };
+  for (let j = 0; j <= NR; j++) for (let i = 0; i <= NC; i++) {
+    const k = i + 1, q = (j * (NC + 1) + i) * 3, c = g(k, j);
+    P[q] = c[0]; P[q + 1] = c[1]; P[q + 2] = c[2];
+    const a = g(k + 1, j), b = g(k - 1, j), cc = g(k, j + 1), d = g(k, j - 1);
+    const ti = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tj = [cc[0] - d[0], cc[1] - d[1], cc[2] - d[2]];
+    let nx = tj[1] * ti[2] - tj[2] * ti[1], ny = tj[2] * ti[0] - tj[0] * ti[2], nz = tj[0] * ti[1] - tj[1] * ti[0];
+    const L = Math.hypot(nx, ny, nz) || 1; N[q] = nx / L; N[q + 1] = ny / L; N[q + 2] = nz / L;
+  }
+  const ic = Math.round((pn.center - pn.psi0) / PSI_STEP), jRef = Math.round((TOR_TOP - T_REF_Y) / (TOR_TOP - TOR_BOT) * NTJ);
+  const { U, V } = unwrapGrid(P, NC, NR, ic, jRef);
+  R.NC = NC; R.NR = NR; R.P = P; R.N = N; R.flip = false;
+  R.X = new Float32Array(n); R.Y = new Float32Array(n);
+  for (let q = 0; q < n; q++) { R.X[q] = U[q] * PX_PER_CM + F.AX; R.Y[q] = V[q] * PX_PER_CM + F.AY; }
+  R.map = (psi, y) => {
+    if (R.panel === 'back' && psi < pn.psi0 - 1e-6) psi += 360;
+    return bilinearMap(R, (psi - pn.psi0) / PSI_STEP, (TOR_TOP - y) / (TOR_TOP - TOR_BOT) * NTJ);
+  };
+  finishRegion(R, R.panel === 'front' ? FRONT_ZONES : BACK_ZONES, torsoGuides(R.panel));
+  const l = R.map(pn.psi0, -12), r = R.map(pn.psi1, -12);
+  R.seams = [{ x: l.x - 16, y: l.y, rot: -Math.PI / 2, text: 'SIDE SEAM · under the arm' }, { x: r.x + 16, y: r.y, rot: Math.PI / 2, text: 'SIDE SEAM · under the arm' }];
+  R.drop = R.map(pn.center, -12);
+  // shade the parts of this map that sit under an arm (hidden in 3D)
+  const hid = new Uint8Array(n);
+  const ax0 = Math.min(...arm.rings.map(r => r.c.x)) - 9, ax1 = Math.max(...arm.rings.map(r => r.c.x)) + 9;
+  for (let q = 0; q < n; q++) {
+    const x = P[q * 3], y = P[q * 3 + 1], z = P[q * 3 + 2];
+    if (x > ax0 && x < ax1 && insideArm(arm, x, y, z)) hid[q] = 1;
+    else { const xm = 2 * TP.xmid - x; if (xm > ax0 && xm < ax1 && insideArm(arm, xm, y, z)) hid[q] = 1; }
+  }
+  const hp = new Path2D(); let any = false;
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+    const a = j * (NC + 1) + i, b = a + 1, c = a + NC + 1, d = c + 1;
+    if (hid[a] + hid[b] + hid[c] + hid[d] >= 3) { any = true; hp.moveTo(R.X[a], R.Y[a]); hp.lineTo(R.X[b], R.Y[b]); hp.lineTo(R.X[d], R.Y[d]); hp.lineTo(R.X[c], R.Y[c]); hp.closePath(); }
+  }
+  R.hiddenPath = any ? hp : null;
+}
+
+/* ---- build everything for the current Body settings ---- */
+function muscleScale(B) { const b = B.build; return (b < 0.5 ? lerp(0.45, 1, b / 0.5) : lerp(1, 1.45, (b - 0.5) / 0.5)) * lerp(1, 0.55, B.shape); }
+function buildBody() {
+  const B = state.body;
+  AP.m = muscleScale(B); AP.len = lerp(1, 0.94, B.shape); AP.g = 1;
+  const C1 = refCircumference();
+  AP.g = B.armCirc > 0 ? clamp(B.armCirc, 20, 46) / C1 : 1;
+  BODY.armCirc = C1 * AP.g;
+  TP.fem = B.shape; TP.mT = muscleScale({ build: B.build, shape: 0 }) * lerp(1, 0.7, B.shape); TP.len = AP.len; TP.wf = 1 + (B.build - 0.5) * 0.14;
+  TP.xmid = 2.2 - torsoShape(0)[0];
+  const arm = buildArmGrid();
+  arm.N = gridNormals(arm.P, NI, NJ, true);
+  let jRef = 0; while (rowParams(jRef).h < 8) jRef++;
+  const uv = unwrapGrid(arm.P, NI, NJ, NI / 2, jRef);
+  applyArmRegion(REG.leftArm, arm, uv, false);
+  applyArmRegion(REG.rightArm, arm, uv, true);
+  applyTorsoRegion(REG.front, arm);
+  applyTorsoRegion(REG.back, arm);
+  return arm;
+}
+
+/* =====================================================================
+   Skin, overlays (vector, drawn straight onto the map / texture)
+   ===================================================================== */
 const SKINS = ['#f3d5c0', '#e9bd9b', '#d9a77f', '#bf8a63', '#9a6644', '#704430', '#4a2c1f'];
-const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-
-// model circumference at mid upper arm (for cm calibration)
-const MODEL_CIRC = (() => { const j = uvmap.jRef, k = (i) => j * (NI + 1) + i; return uvmap.X[k(NI)] / PX_PER_CM - uvmap.X[k(0)] / PX_PER_CM; })();
-const cmScale = () => (state.armCirc > 0 ? state.armCirc / MODEL_CIRC : 1);
-const pxToCm = px => px / PX_PER_CM * cmScale();
-
-// Low-frequency mottling + pores: a neutral-grey detail map multiplied over the skin colour
+// Low-frequency mottling + pores: a tileable neutral-grey detail map
 const detailCanvas = (() => {
   const w = 512, h = 512, c = mkCanvas(w, h), x = c.getContext('2d');
   const img = x.createImageData(w, h);
-  // value-noise octaves, tileable
   const rnd = (() => { let s = 1337; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
   const lat = (n) => { const a = new Float32Array(n * n); for (let i = 0; i < a.length; i++) a[i] = rnd(); return a; };
   const octs = [[8, 0.5], [24, 0.25], [64, 0.15], [160, 0.1]].map(([n, amp]) => ({ n, amp, g: lat(n) }));
@@ -538,108 +774,85 @@ const detailCanvas = (() => {
       const g = (a, b) => o.g[((b % o.n) * o.n) + (a % o.n)];
       v += o.amp * lerp(lerp(g(x0, y0), g(x0 + 1, y0), sx), lerp(g(x0, y0 + 1), g(x0 + 1, y0 + 1), sx), sy);
     }
-    let pore = rnd() < 0.012 ? 0.6 : 0;
+    const pore = rnd() < 0.012 ? 0.6 : 0;
     const k = (y * w + xx) * 4, val = 255 * clamp(0.9 + (v - 0.5) * 0.22 - pore * 0.08, 0, 1);
     img.data[k] = val; img.data[k + 1] = val * 0.985; img.data[k + 2] = val * 0.975; img.data[k + 3] = 255;
   }
   x.putImageData(img, 0, 0);
   return c;
 })();
-
-const skinCanvas = mkCanvas(DW, DH);
-function paintSkin() {
-  const x = skinCanvas.getContext('2d');
-  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-  x.fillStyle = state.skin; x.fillRect(0, 0, DW, DH);
-  if (state.skinDetail > 0) {
-    x.globalCompositeOperation = 'multiply'; x.globalAlpha = state.skinDetail;
-    const pat = x.createPattern(detailCanvas, 'repeat');
-    x.save(); x.scale(0.9, 0.9); x.fillStyle = pat; x.fillRect(0, 0, DW / 0.9, DH / 0.9); x.restore();
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
-  }
+const skinTile = mkCanvas(512, 512);
+function paintSkinTile() {
+  const x = skinTile.getContext('2d');
+  x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = state.skin; x.fillRect(0, 0, 512, 512);
+  if (state.skinDetail > 0) { x.globalCompositeOperation = 'multiply'; x.globalAlpha = state.skinDetail; x.drawImage(detailCanvas, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
 }
-
-function tracePoly(ctx, pts) { ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); }
+const hatch = (() => { const c = mkCanvas(24, 24), x = c.getContext('2d'); x.strokeStyle = 'rgba(255,255,255,0.22)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-6, 30); x.lineTo(30, -6); x.moveTo(-6, 6); x.lineTo(6, -6); x.moveTo(18, 30); x.lineTo(30, 18); x.stroke(); return c; })();
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; }
 
-// mode: 'screen' (2D editor), 'tex' (3D zones), 'print' (export map)
-function drawOverlay(ctx, mode) {
-  ctx.clearRect(0, 0, DW, DH);
-  const screen = mode === 'screen', print = mode === 'print';
+// mode: 'screen' (2D editor), 'tex' (zones painted on 3D), 'print' (export map)
+function drawOverlay(ctx, R, mode) {
+  if (!R.outline) return;
+  const screen = mode === 'screen', print = mode === 'print', tex = mode === 'tex';
   const lw = screen ? 3.2 : print ? 3 : 4;
-  // outside-pattern mask
-  if (screen || print) {
-    ctx.save(); ctx.beginPath(); ctx.rect(-10, -10, DW + 20, DH + 20); tracePoly(ctx, outline);
-    ctx.fillStyle = screen ? 'rgba(13,15,18,0.86)' : '#f4f2ee'; ctx.fill('evenodd'); ctx.restore();
+  ctx.save();
+  if (screen || print) {   // dim everything outside the pattern
+    const m = new Path2D(); m.rect(-4000, -4000, R.DW + 8000, R.DH + 8000); m.addPath(R.outlinePath);
+    ctx.fillStyle = screen ? 'rgba(13,15,18,0.86)' : '#f4f2ee'; ctx.fill(m, 'evenodd');
   }
-  // cm grid
+  if (R.hiddenPath && !tex) {   // under the arm
+    ctx.fillStyle = screen ? 'rgba(13,15,18,0.55)' : 'rgba(120,120,120,0.28)'; ctx.fill(R.hiddenPath);
+    if (screen) { ctx.fillStyle = ctx.createPattern(hatch, 'repeat'); ctx.fill(R.hiddenPath); }
+  }
   if (screen && state.grid) {
-    ctx.save(); ctx.beginPath(); tracePoly(ctx, outline); ctx.clip();
-    const step = PX_PER_CM / cmScale();
-    const c = mapTH(45, 8);
-    for (let n = -60; n <= 60; n++) {
+    ctx.save(); ctx.clip(R.outlinePath);
+    const step = PX_PER_CM, c = { x: R.frame.AX, y: R.frame.AY };
+    for (let n = -90; n <= 90; n++) {
       const major = n % 5 === 0;
       ctx.strokeStyle = major ? 'rgba(20,30,60,0.32)' : 'rgba(20,30,60,0.13)'; ctx.lineWidth = major ? 2.2 : 1.2;
-      const x = c.x + n * step, y = c.y + n * step;
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, DH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(DW, y); ctx.stroke();
+      const x = (R.flip ? R.DW - c.x : c.x) + n * step, y = c.y + n * step;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, R.DH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(R.DW, y); ctx.stroke();
     }
     ctx.restore();
   }
-  const showZones = (screen && state.zones2d) || mode === 'tex' || print;
-  if (showZones) {
-    // midlines (dotted)
-    ctx.save(); ctx.beginPath(); tracePoly(ctx, outline); ctx.clip();
+  if ((screen && state.zones2d) || tex || print) {
+    ctx.save(); ctx.clip(R.outlinePath);
     ctx.setLineDash([10, 12]); ctx.lineWidth = lw * 0.55; ctx.strokeStyle = screen ? 'rgba(255,255,255,0.45)' : 'rgba(40,40,40,0.45)';
-    const mids = [[180, 'INNER MIDLINE'], [90, 'FRONT MIDLINE'], [0, 'OUTER MIDLINE'], [270, 'BACK MIDLINE']];
-    for (const [th] of mids) { ctx.beginPath(); for (let h = -14; h <= H_END; h += 0.5) { const p = mapTH(th, h); h === -14 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); } ctx.stroke(); }
-    // elbow line
-    ctx.beginPath(); for (let th = SEAM; th >= SEAM - 360; th -= 2) { const p = mapTH(th, ELBOW_H); th === SEAM ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); } ctx.stroke();
+    for (const g of R.guides) if (g.pts.length) { ctx.beginPath(); g.pts.forEach(([x, y], n) => n ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+    ctx.setLineDash([]);
+    for (const z of R.zones) {
+      ctx.fillStyle = hexA(z.color, tex ? 0.13 : print ? 0.08 : 0.07); ctx.fill(z.path);
+      ctx.setLineDash(tex ? [] : [16, 9]); ctx.lineWidth = lw; ctx.strokeStyle = hexA(z.color, print ? 0.95 : 0.9); ctx.stroke(z.path);
+    }
     ctx.setLineDash([]);
     ctx.restore();
-    // zones
-    for (const z of ZONES) {
-      ctx.save(); ctx.beginPath(); tracePoly(ctx, outline); ctx.clip();
-      ctx.beginPath(); tracePoly(ctx, z.poly);
-      ctx.fillStyle = hexA(z.color, mode === 'tex' ? 0.13 : print ? 0.08 : 0.07); ctx.fill();
-      ctx.setLineDash(mode === 'tex' ? [] : [16, 9]); ctx.lineWidth = lw; ctx.strokeStyle = hexA(z.color, print ? 0.95 : 0.9); ctx.stroke();
-      ctx.restore();
-    }
-    // labels
-    const fs = mode === 'tex' ? 40 : 38;
+    const fs = tex ? 40 : 38;
     ctx.font = `600 ${fs}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (const z of ZONES) {
+    for (const z of R.zones) {
       const lines = z.name.split(' / ');
       const w = Math.max(...lines.map(s => ctx.measureText(s).width)) + 22, h = lines.length * fs * 1.15 + 12;
       const { x, y } = z.label;
-      ctx.fillStyle = mode === 'tex' ? hexA(z.color, 0.85) : print ? 'rgba(255,255,255,0.85)' : 'rgba(12,14,17,0.72)';
+      ctx.fillStyle = tex ? hexA(z.color, 0.85) : print ? 'rgba(255,255,255,0.85)' : 'rgba(12,14,17,0.72)';
       ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 10); ctx.fill();
-      ctx.fillStyle = mode === 'tex' ? '#111' : print ? '#222' : z.color;
+      ctx.fillStyle = tex ? '#111' : print ? '#222' : z.color;
       lines.forEach((s, n) => ctx.fillText(s, x, y - (lines.length - 1) * fs * 0.575 + n * fs * 1.15));
     }
-    // midline labels at the bottom edge
-    if (mode !== 'tex') {
-      ctx.font = `600 ${25}px system-ui, sans-serif`; ctx.fillStyle = screen ? 'rgba(255,255,255,0.55)' : 'rgba(40,40,40,0.7)';
-      for (const [th, name] of mids) { const p = mapTH(th, H_END - 0.9); ctx.fillText(name, p.x, p.y); }
-      const e = mapTH(SEAM - 18, ELBOW_H - 0.7); ctx.textAlign = 'left'; ctx.fillText('ELBOW LINE', e.x, e.y);
+    if (!tex) {
+      ctx.font = '600 25px system-ui, sans-serif'; ctx.fillStyle = screen ? 'rgba(255,255,255,0.55)' : 'rgba(40,40,40,0.7)';
+      for (const g of R.guides) if (g.at) { ctx.textAlign = g.align || 'center'; ctx.fillText(g.label, g.at.x, g.at.y); }
     }
   }
-  // pattern outline + seam annotation
   if (screen || print) {
-    ctx.beginPath(); tracePoly(ctx, outline); ctx.lineWidth = lw * 0.8; ctx.strokeStyle = screen ? 'rgba(255,255,255,0.55)' : 'rgba(30,30,30,0.7)'; ctx.stroke();
-    ctx.save(); ctx.font = `600 22px system-ui, sans-serif`; ctx.fillStyle = screen ? 'rgba(255,200,140,0.85)' : 'rgba(120,70,20,0.9)';
-    const sl = mapTH(SEAM - 0.01, 8), sr = mapTH(SEAM - 359.99, 8);
-    ctx.translate(sl.x - 16, sl.y); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('SEAM · inner-back armpit crease', 0, 0); ctx.restore();
-    ctx.save(); ctx.font = `600 22px system-ui, sans-serif`; ctx.fillStyle = screen ? 'rgba(255,200,140,0.85)' : 'rgba(120,70,20,0.9)';
-    ctx.translate(sr.x + 16, sr.y); ctx.rotate(Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText('SEAM · wraps to left edge', 0, 0); ctx.restore();
-    const top = mapTH(0, -15); ctx.save(); ctx.font = `600 20px system-ui, sans-serif`; ctx.textAlign = 'center';
-    ctx.fillStyle = screen ? 'rgba(255,255,255,0.5)' : 'rgba(40,40,40,0.6)'; ctx.fillText('▲ top of shoulder (acromion)', top.x, top.y - 22); ctx.restore();
+    ctx.beginPath(); ctx.lineWidth = lw * 0.8; ctx.strokeStyle = screen ? 'rgba(255,255,255,0.55)' : 'rgba(30,30,30,0.7)'; ctx.stroke(R.outlinePath);
+    ctx.font = '600 22px system-ui, sans-serif'; ctx.fillStyle = screen ? 'rgba(255,200,140,0.85)' : 'rgba(120,70,20,0.9)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const s of R.seams) { ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot); ctx.fillText(s.text, 0, 0); ctx.restore(); }
   }
+  ctx.restore();
 }
-const overlayScreen = mkCanvas(DW, DH), overlayTex = mkCanvas(DW, DH);
 
 /* =====================================================================
-   Fabric 2D editor
+   Fabric 2D editor (one canvas; each body area's layers are swapped in)
    ===================================================================== */
 fabric.Object.prototype.set({
   transparentCorners: false, cornerColor: '#f0b35a', cornerStrokeColor: '#1b1408', borderColor: '#f0b35a',
@@ -647,48 +860,45 @@ fabric.Object.prototype.set({
 });
 const fcanvas = new fabric.Canvas('fab', {
   preserveObjectStacking: true, uniformScaling: true, skipOffscreen: false, selection: false,
-  controlsAboveOverlay: true, stopContextMenu: true, fireRightClick: false, enableRetinaScaling: true,
-  backgroundColor: null,
+  controlsAboveOverlay: true, stopContextMenu: true, fireRightClick: false, enableRetinaScaling: true, backgroundColor: null,
 });
-const bgImg = new fabric.Image(skinCanvas, { left: 0, top: 0, objectCaching: false, selectable: false, evented: false });
-const ovImg = new fabric.Image(overlayScreen, { left: 0, top: 0, objectCaching: false, selectable: false, evented: false });
-const ovTexImg = new fabric.Image(overlayTex, { left: 0, top: 0, objectCaching: false, selectable: false, evented: false });
-fcanvas.setBackgroundImage(bgImg);
-fcanvas.setOverlayImage(ovImg);
+const skinPattern = new fabric.Pattern({ source: skinTile, repeat: 'repeat' });
+for (const R of Object.values(REG)) R.bg = new fabric.Rect({ left: 0, top: 0, width: R.DW, height: R.DH, fill: skinPattern, strokeWidth: 0, objectCaching: false, selectable: false, evented: false });
+const OverlayShape = fabric.util.createClass(fabric.Object, {
+  type: 'mapOverlay', objectCaching: false, selectable: false, evented: false, originX: 'left', originY: 'top', strokeWidth: 0,
+  _render(ctx) { ctx.translate(-this.width / 2, -this.height / 2); drawOverlay(ctx, REG[state.region], 'screen'); },
+});
+const overlay = new OverlayShape({ left: 0, top: 0, width: 100, height: 100 });
 
-function refreshSkin() { paintSkin(); bgImg.dirty = true; fcanvas.requestRenderAll(); }
-function refreshOverlays() {
-  drawOverlay(overlayScreen.getContext('2d'), 'screen');
-  drawOverlay(overlayTex.getContext('2d'), 'tex');
-  fcanvas.requestRenderAll();
-}
+const curR = () => REG[state.region];
+const regionLayers = (R) => (R.key === state.region ? fcanvas.getObjects() : R.objects).filter(o => o.L);
+const allLayers = () => REG_ORDER.flatMap(k => regionLayers(REG[k]).map(l => [REG[k], l]));
+fcanvas.on('after:render', () => { curR().texDirty = true; });
 
 // ---- viewport (fit / zoom / pan) ----
-const wrap2d = document.getElementById('wrap2d');
+const wrap2d = $('wrap2d');
 let fitZoom = 1;
 function fit2d() {
-  const w = wrap2d.clientWidth, h = wrap2d.clientHeight, pad = 18;
-  fitZoom = Math.min((w - 2 * pad) / DW, (h - 2 * pad) / DH);
-  fcanvas.setViewportTransform([fitZoom, 0, 0, fitZoom, (w - DW * fitZoom) / 2, (h - DH * fitZoom) / 2]);
+  const R = curR(), w = wrap2d.clientWidth, h = wrap2d.clientHeight, pad = 18;
+  if (!w || !h || !R.bbox) return;
+  const b = R.bbox, bw = b.x1 - b.x0 + 60, bh = b.y1 - b.y0 + 60;
+  fitZoom = Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
+  fcanvas.setViewportTransform([fitZoom, 0, 0, fitZoom, w / 2 - (b.x0 + b.x1) / 2 * fitZoom, h / 2 - (b.y0 + b.y1) / 2 * fitZoom]);
 }
-let lastW2 = 0, lastH2 = 0;
+let lastW2 = 0;
 function resize2d() {
   const w = wrap2d.clientWidth, h = wrap2d.clientHeight;
-  if (!w || !h) return;                      // hidden tab
-  const first = !lastW2; lastW2 = w; lastH2 = h;
-  const z = fcanvas.getZoom(), wasFit = first || Math.abs(z - fitZoom) < 1e-6;
+  if (!w || !h) return;
+  const first = !lastW2; lastW2 = w;
+  const wasFit = first || Math.abs(fcanvas.getZoom() - fitZoom) < 1e-6;
   fcanvas.setDimensions({ width: w, height: h });
-  if (wasFit) fit2d(); else { fitZoom = Math.min((w - 36) / DW, (h - 36) / DH); fcanvas.requestRenderAll(); }
+  if (wasFit) fit2d(); else fcanvas.requestRenderAll();
 }
 function zoomBy(f, pt) {
-  const z = clamp(fcanvas.getZoom() * f, fitZoom * 0.5, fitZoom * 8);
-  pt = pt || new fabric.Point(fcanvas.getWidth() / 2, fcanvas.getHeight() / 2);
-  fcanvas.zoomToPoint(pt, z);
+  const z = clamp(fcanvas.getZoom() * f, fitZoom * 0.5, fitZoom * 10);
+  fcanvas.zoomToPoint(pt || new fabric.Point(fcanvas.getWidth() / 2, fcanvas.getHeight() / 2), z);
 }
-fcanvas.on('mouse:wheel', (opt) => {
-  const e = opt.e; e.preventDefault(); e.stopPropagation();
-  zoomBy(Math.pow(0.999, e.deltaY), new fabric.Point(e.offsetX, e.offsetY));
-});
+fcanvas.on('mouse:wheel', (opt) => { const e = opt.e; e.preventDefault(); e.stopPropagation(); zoomBy(Math.pow(0.999, e.deltaY), new fabric.Point(e.offsetX, e.offsetY)); });
 let panning = null, spaceDown = false, pinch = null, pinchLock = false;
 const xy = (e) => (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
 fcanvas.on('mouse:down', (opt) => {
@@ -705,20 +915,19 @@ fcanvas.on('mouse:move', (opt) => {
   v[4] += p.clientX - panning.x; v[5] += p.clientY - panning.y; panning = { x: p.clientX, y: p.clientY };
   fcanvas.setViewportTransform(v);
 });
-// Two-finger pinch-zoom/pan on the map. Captured before Fabric sees it, so a pinch never drags a design.
-{
+fcanvas.on('mouse:up', () => { panning = null; fcanvas.defaultCursor = 'default'; });
+{ // two-finger pinch-zoom/pan, captured before Fabric sees it so a pinch never drags a design
   const mid = (a, b) => { const r = fcanvas.upperCanvasEl.getBoundingClientRect(); return new fabric.Point((a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top); };
   const dist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
   const opts = { capture: true, passive: false };
   wrap2d.addEventListener('touchstart', (e) => {
     if (e.touches.length < 2) return;
     e.preventDefault(); e.stopPropagation();
-    const [a, b] = e.touches;
-    pinch = { d: dist(a, b), m: mid(a, b), z: fcanvas.getZoom() }; pinchLock = true; panning = null;
+    const [a, b] = e.touches; pinch = { d: dist(a, b), m: mid(a, b), z: fcanvas.getZoom() }; pinchLock = true; panning = null;
   }, opts);
   wrap2d.addEventListener('touchmove', (e) => {
     if (!pinchLock) return;
-    e.preventDefault(); e.stopPropagation();          // keep Fabric from dragging during/after a pinch
+    e.preventDefault(); e.stopPropagation();
     if (!pinch || e.touches.length < 2) return;
     const [a, b] = e.touches, m = mid(a, b);
     fcanvas.zoomToPoint(m, clamp(pinch.z * dist(a, b) / pinch.d, fitZoom * 0.5, fitZoom * 10));
@@ -729,42 +938,25 @@ fcanvas.on('mouse:move', (opt) => {
   wrap2d.addEventListener('touchend', end, { capture: true });
   wrap2d.addEventListener('touchcancel', end, { capture: true });
 }
-fcanvas.on('mouse:up', () => { panning = null; fcanvas.defaultCursor = 'default'; });
-
-// ---- Shift-snap rotation ----
 fcanvas.on('object:rotating', (opt) => { if (opt.e.shiftKey) opt.target.set('angle', Math.round(opt.target.angle / 15) * 15); });
 
-/* =====================================================================
-   Texture pipeline: render the Fabric scene (without controls) into a
-   dedicated canvas → THREE.CanvasTexture.
-   ===================================================================== */
-const TEX_SCALE = SMALL_DEVICE ? 0.6 : 1;   // lighter texture uploads on phones
-const texCanvas = mkCanvas(Math.round(DW * TEX_SCALE), Math.round(DH * TEX_SCALE));
-const texCtx = texCanvas.getContext('2d');
-let texDirty = true, rendering = false;
-function renderFabricTo(ctx, scale, overlay) {
-  const c = fcanvas;
-  const saved = { vpt: c.viewportTransform, w: c.width, h: c.height, inter: c.interactive, retina: c.enableRetinaScaling, ov: c.overlayImage, pending: c.isRendering };
-  rendering = true;
-  c.viewportTransform = [scale, 0, 0, scale, 0, 0];
-  c.width = ctx.canvas.width; c.height = ctx.canvas.height;
-  c.interactive = false; c.enableRetinaScaling = false; c.overlayImage = overlay;
-  c.calcViewportBoundaries();
-  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-  c.renderCanvas(ctx, c.getObjects());
+// render an area (skin + its layers, optional overlay) into any 2D context, without selection handles
+function renderRegion(R, ctx, scale, mode, ox = 0, oy = 0) {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(scale, 0, 0, scale, -ox * scale, -oy * scale);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  R.bg.render(ctx);
+  for (const o of regionLayers(R)) o.render(ctx);
+  if (mode === 'tex' && state.zones3d) drawOverlay(ctx, R, 'tex');
+  if (mode === 'print') drawOverlay(ctx, R, 'print');
   ctx.restore();
-  c.viewportTransform = saved.vpt; c.width = saved.w; c.height = saved.h; c.interactive = saved.inter;
-  c.enableRetinaScaling = saved.retina; c.overlayImage = saved.ov;
-  c.calcViewportBoundaries();
-  rendering = false;
-  if (saved.pending) c.requestRenderAll();
 }
-fcanvas.on('after:render', () => { if (!rendering) texDirty = true; });
 
 /* =====================================================================
    Image processing: paper cutout (white-point levels) + colour→alpha
    ===================================================================== */
-const MAX_SRC = 2048;
+const MAX_SRC = SMALL_DEVICE ? 1400 : 2048;
 function toSourceCanvas(img) {
   const w0 = img.width, h0 = img.height, s = Math.min(1, MAX_SRC / Math.max(w0, h0));
   const c = mkCanvas(Math.max(1, Math.round(w0 * s)), Math.max(1, Math.round(h0 * s)));
@@ -772,46 +964,35 @@ function toSourceCanvas(img) {
   x.drawImage(img, 0, 0, c.width, c.height);
   return c;
 }
-// Estimate paper colour = mean of the brightest ~8% of pixels, so cream/grey scans neutralise.
+// paper colour = mean of the brightest ~8% of pixels, so cream/grey scans neutralise
 function estimatePaper(data) {
   const hist = new Uint32Array(256), n = data.length / 4;
-  for (let k = 0; k < data.length; k += 4) {
-    const a = data[k + 3] / 255;
-    const L = (0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2]) * a + 255 * (1 - a);
-    hist[L | 0]++;
-  }
+  for (let k = 0; k < data.length; k += 4) { const a = data[k + 3] / 255; hist[((0.2126 * data[k] + 0.7152 * data[k + 1] + 0.0722 * data[k + 2]) * a + 255 * (1 - a)) | 0]++; }
   let cum = 0, cut = 255; for (let v = 255; v >= 0; v--) { cum += hist[v]; if (cum > n * 0.08) { cut = v; break; } }
   let r = 0, g = 0, b = 0, c = 0;
   for (let k = 0; k < data.length; k += 4) {
-    const a = data[k + 3] / 255;
-    const R = data[k] * a + 255 * (1 - a), G = data[k + 1] * a + 255 * (1 - a), B = data[k + 2] * a + 255 * (1 - a);
+    const a = data[k + 3] / 255, R = data[k] * a + 255 * (1 - a), G = data[k + 1] * a + 255 * (1 - a), B = data[k + 2] * a + 255 * (1 - a);
     if (0.2126 * R + 0.7152 * G + 0.0722 * B >= cut) { r += R; g += G; b += B; c++; }
   }
   if (!c) return [255, 255, 255];
   const p = [r / c, g / c, b / c];
-  // only neutralise if it really looks like paper (bright); otherwise assume white
   return (0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2]) > 150 ? p : [255, 255, 255];
 }
 function processInk(src, paperCut, paper) {
   const w = src.width, h = src.height;
-  const sctx = src.getContext('2d', { willReadFrequently: true });
-  const data = sctx.getImageData(0, 0, w, h).data;
+  const data = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
   paper = paper || estimatePaper(data);
   const out = mkCanvas(w, h), octx = out.getContext('2d'), od = octx.createImageData(w, h), o = od.data;
-  // white point: 1.0 (no extra cut) → 0.45 at max; luminance-based so hue is preserved
   const W = 1 - 0.55 * (paperCut / 100);
   const pr = 255 / paper[0], pg = 255 / paper[1], pb = 255 / paper[2];
   for (let k = 0; k < data.length; k += 4) {
     const a = data[k + 3] / 255;
-    // flatten transparency onto white, divide out paper tint
     let R = Math.min(1, (data[k] * a + 255 * (1 - a)) * pr / 255);
     let G = Math.min(1, (data[k + 1] * a + 255 * (1 - a)) * pg / 255);
     let B = Math.min(1, (data[k + 2] * a + 255 * (1 - a)) * pb / 255);
-    // smooth white-point levels on luminance (continuous ramp → no halos)
     const L = 0.2126 * R + 0.7152 * G + 0.0722 * B;
     if (L >= W) { R = G = B = 1; }
     else if (W < 1) { const f = (L / W) / Math.max(L, 1e-4); R = Math.min(1, R * f); G = Math.min(1, G * f); B = Math.min(1, B * f); }
-    // colour → alpha against white (identical to multiply result; also usable for Normal blend)
     const al = 1 - Math.min(R, G, B);
     if (al <= 0.002) { o[k + 3] = 0; continue; }
     o[k] = 255 * (R - (1 - al)) / al; o[k + 1] = 255 * (G - (1 - al)) / al; o[k + 2] = 255 * (B - (1 - al)) / al; o[k + 3] = 255 * al;
@@ -825,11 +1006,12 @@ function processInk(src, paperCut, paper) {
    ===================================================================== */
 let nextId = 1;
 function makeLayer(srcCanvas, opts = {}) {
+  const R = REG[opts.region || state.region];
   const paperCut = opts.paperCut ?? 25;
-  const { canvas, paper } = processInk(srcCanvas, paperCut);
+  const { canvas, paper } = processInk(srcCanvas, paperCut, opts.paper);
   const img = new fabric.Image(canvas, {
     originX: 'center', originY: 'center', objectCaching: false,
-    left: opts.left ?? DW / 2, top: opts.top ?? DH / 2, angle: opts.angle ?? 0,
+    left: opts.left ?? R.drop.x, top: opts.top ?? R.drop.y, angle: opts.angle ?? 0,
     flipX: !!opts.flipX, flipY: !!opts.flipY, opacity: opts.opacity ?? 1,
     globalCompositeOperation: opts.blend || 'multiply', visible: opts.visible ?? true,
   });
@@ -838,7 +1020,8 @@ function makeLayer(srcCanvas, opts = {}) {
   else { const wantW = (opts.widthCm ?? 10) * PX_PER_CM, wantH = opts.heightCm ? opts.heightCm * PX_PER_CM : Infinity; img.scale(Math.min(wantW / canvas.width, wantH / canvas.height)); }
   img.L = { id: nextId++, name: opts.name || 'Layer', src: srcCanvas, srcURL: opts.srcURL || null, paperCut, paper, blend: opts.blend || 'multiply', thumb: null };
   makeThumb(img);
-  fcanvas.add(img);
+  if (R.key === state.region) fcanvas.add(img); else R.objects.push(img);
+  R.texDirty = true;
   return img;
 }
 function makeThumb(img) {
@@ -847,39 +1030,30 @@ function makeThumb(img) {
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
   img.L.thumb = c.toDataURL();
 }
-const layers = () => fcanvas.getObjects().filter(o => o.L);
+const layers = () => regionLayers(curR());
 const active = () => { const o = fcanvas.getActiveObject(); return o && o.L ? o : null; };
 function srcURLOf(img) { if (!img.L.srcURL) img.L.srcURL = img.L.src.toDataURL('image/png'); return img.L.srcURL; }
-
 function reprocess(img) {
   const { canvas } = processInk(img.L.src, img.L.paperCut, img.L.paper);
-  const w = img.getScaledWidth();
-  img.setElement(canvas);
-  img.scale(w / canvas.width);
-  makeThumb(img);
-  fcanvas.requestRenderAll();
+  const w = img.getScaledWidth(); img.setElement(canvas); img.scale(w / canvas.width);
+  makeThumb(img); fcanvas.requestRenderAll();
 }
-
-async function fileToCanvas(file) {
-  const bmp = await createImageBitmap(file);
-  const c = toSourceCanvas(bmp); bmp.close && bmp.close();
-  return c;
-}
+async function fileToCanvas(file) { const bmp = await createImageBitmap(file); const c = toSourceCanvas(bmp); bmp.close && bmp.close(); return c; }
 async function addFiles(files, at) {
   const list = [...files].filter(f => /^image\//.test(f.type));
   if (!list.length) { toast('Only PNG, JPG, WebP or GIF images can be added.'); return; }
-  let n = 0, last = null;
+  let n = 0, last = null; const R = curR();
   for (const f of list) {
     try {
       const src = await fileToCanvas(f);
-      const p = at ? { left: at.x + n * 40, top: at.y + n * 40 } : { left: DW / 2 + n * 40, top: mapTH(45, 6).y + n * 40 };
-      last = makeLayer(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: 9, ...p });
+      const p = at ? { left: at.x + n * 40, top: at.y + n * 40 } : { left: R.drop.x + n * 40, top: R.drop.y + n * 40 };
+      last = makeLayer(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: R.kind === 'arm' ? 9 : 14, ...p });
       n++;
     } catch (err) { console.error(err); toast(`Couldn't read ${f.name}`); }
   }
   if (last) { fcanvas.setActiveObject(last); fcanvas.requestRenderAll(); if (MOBILE_MQ.matches) setTab('map'); }
   syncUI(); scheduleSave();
-  if (n) toast(`Added ${n} layer${n > 1 ? 's' : ''}`);
+  if (n) toast(`Added ${n} layer${n > 1 ? 's' : ''} to ${R.label}`);
 }
 
 /* =====================================================================
@@ -1054,17 +1228,30 @@ function drawRose() {
   x.lineWidth = 10; for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3 + Math.PI / 6; x.beginPath(); x.arc(Math.cos(a) * 285, Math.sin(a) * 250, 22, a - 1.2, a + 1.6); x.stroke(); }
   return c;
 }
-
-const STARTERS = [
-  { name: 'Lion (Deltoid)', draw: drawLion, th: 8, h: -4.5, widthCm: 11.5 },
-  { name: 'Eagle (Tricep)', draw: drawEagle, th: -75, h: 9.5, widthCm: 14 },
-  { name: 'Sword (Inner Bicep)', draw: drawSword, th: 168, h: 8.5, heightCm: 16.5, widthCm: 99 },
-  { name: 'Rose (Gap Filler)', draw: drawRose, th: 70, h: 15.5, widthCm: 6.8, angle: -12 },
-];
-function addStarters() {
-  for (const s of STARTERS) {
-    const src = s.draw(); const p = mapTH(s.th, s.h);
-    makeLayer(src, { name: s.name, left: p.x, top: p.y, widthCm: s.widthCm, heightCm: s.heightCm, angle: s.angle || 0, paperCut: 20 });
+const STARTERS = {
+  arm: [
+    { name: 'Lion (Deltoid)', draw: drawLion, a: 8, b: -4.5, widthCm: 11.5 },
+    { name: 'Eagle (Tricep)', draw: drawEagle, a: -75, b: 9.5, widthCm: 14 },
+    { name: 'Sword (Inner Bicep)', draw: drawSword, a: 168, b: 8.5, heightCm: 16.5, widthCm: 99 },
+    { name: 'Rose (Gap Filler)', draw: drawRose, a: 70, b: 15.5, widthCm: 6.8, angle: -12 },
+  ],
+  front: [
+    { name: 'Eagle (Chest)', draw: drawEagle, a: 0, b: -3, widthCm: 27 },
+    { name: 'Lion (Stomach)', draw: drawLion, a: 0, b: -32, widthCm: 12 },
+    { name: 'Sword (Right ribs)', draw: drawSword, a: -93, b: -16, heightCm: 22, widthCm: 99 },
+    { name: 'Rose (Left ribs)', draw: drawRose, a: 93, b: -18, widthCm: 9, angle: -8 },
+  ],
+  back: [
+    { name: 'Eagle (Upper back)', draw: drawEagle, a: 180, b: -1, widthCm: 32 },
+    { name: 'Sword (Spine)', draw: drawSword, a: 180, b: -28, heightCm: 24, widthCm: 99 },
+    { name: 'Rose (Lower back)', draw: drawRose, a: 150, b: -36, widthCm: 8, angle: 10 },
+    { name: 'Lion (Lower back)', draw: drawLion, a: 212, b: -36, widthCm: 8.5 },
+  ],
+};
+function addStarters(R = curR()) {
+  for (const s of STARTERS[R.kind === 'arm' ? 'arm' : R.panel]) {
+    const p = R.map(s.a, s.b);
+    makeLayer(s.draw(), { region: R.key, name: s.name, left: p.x, top: p.y, widthCm: s.widthCm, heightCm: s.heightCm, angle: s.angle || 0, paperCut: 20 });
   }
   syncUI(); scheduleSave();
 }
@@ -1072,13 +1259,12 @@ function addStarters() {
 /* =====================================================================
    Three.js scene
    ===================================================================== */
-const wrap3d = document.getElementById('wrap3d');
+const wrap3d = $('wrap3d');
 let needsRender = true;
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.0;
 wrap3d.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const BG3D = new THREE.Color('#1a1d22');
@@ -1086,189 +1272,164 @@ scene.background = BG3D;
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.55;
-
-const camera = new THREE.PerspectiveCamera(30, 1, 1, 2000);
+const camera = new THREE.PerspectiveCamera(30, 1, 1, 3000);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.dampingFactor = 0.09; controls.minDistance = 25; controls.maxDistance = 400;
-
-const hemi = new THREE.HemisphereLight(0xfff4ea, 0x3a2e28, 0.55); scene.add(hemi);
-const key = new THREE.DirectionalLight(0xfff1e4, 2.1); key.position.set(60, 80, 90); scene.add(key);
-const fill = new THREE.DirectionalLight(0xdfe8ff, 0.7); fill.position.set(-80, 10, 50); scene.add(fill);
-const rim = new THREE.DirectionalLight(0xffe2cc, 1.1); rim.position.set(30, 40, -110); scene.add(rim);
-const under = new THREE.DirectionalLight(0xffe0d0, 0.35); under.position.set(20, -90, 20); scene.add(under);
-// keep lights fixed relative to the camera so every angle is evenly lit
+controls.enableDamping = true; controls.dampingFactor = 0.09; controls.minDistance = 25; controls.maxDistance = 500;
+scene.add(new THREE.HemisphereLight(0xfff4ea, 0x3a2e28, 0.55));
 const lightRig = new THREE.Group(); scene.add(lightRig);
-for (const l of [key, fill, rim, under]) { scene.remove(l); lightRig.add(l); lightRig.add(l.target); }
-
-// texture from the 2D canvas
-const armTex = new THREE.CanvasTexture(texCanvas);
-armTex.colorSpace = THREE.SRGBColorSpace;
-armTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-armTex.wrapS = armTex.wrapT = THREE.ClampToEdgeWrapping;
-// fine skin bump (tiled)
+for (const [c, i, p] of [[0xfff1e4, 2.1, [60, 80, 90]], [0xdfe8ff, 0.7, [-80, 10, 50]], [0xffe2cc, 1.1, [30, 40, -110]], [0xffe0d0, 0.35, [20, -90, 20]]]) {
+  const l = new THREE.DirectionalLight(c, i); l.position.set(...p); lightRig.add(l); lightRig.add(l.target);
+}
 const bumpTex = new THREE.CanvasTexture(detailCanvas);
 bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping; bumpTex.repeat.set(5, 6);
-
 const skinMatOpts = { roughness: 0.58, metalness: 0, bumpMap: bumpTex, bumpScale: 0.6, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9e85), clearcoat: 0.06, clearcoatRoughness: 0.5 };
-const armMat = new THREE.MeshPhysicalMaterial({ ...skinMatOpts, map: armTex });
-const capMat = new THREE.MeshPhysicalMaterial({ ...skinMatOpts, color: new THREE.Color(state.skin).multiplyScalar(0.86) });
-const torsoMat = new THREE.MeshPhysicalMaterial({ ...skinMatOpts, color: new THREE.Color(state.skin), transparent: true, opacity: 1 });
-
-// ---- arm mesh ----
-function buildArmGeometry() {
-  const { P } = grid, n = (NI + 1) * (NJ + 1);
-  const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(P), uv = new Float32Array(n * 2), nor = new Float32Array(n * 3);
-  for (let k = 0; k < n; k++) { uv[k * 2] = uvmap.X[k] / DW; uv[k * 2 + 1] = 1 - uvmap.Y[k] / DH; }
-  // smooth normals with wrap-around (no shading seam)
-  const at = (i, j) => { i = ((i % NI) + NI) % NI; j = clamp(j, 0, NJ); const k = (j * (NI + 1) + i) * 3; return [P[k], P[k + 1], P[k + 2]]; };
-  for (let j = 0; j <= NJ; j++) for (let i = 0; i <= NI; i++) {
-    const a = at(i + 1, j), b = at(i - 1, j), c = at(i, j + 1), d = at(i, j - 1);
-    const ti = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tj = [c[0] - d[0], c[1] - d[1], c[2] - d[2]];
-    // outward = tj × ti
-    let nx = tj[1] * ti[2] - tj[2] * ti[1], ny = tj[2] * ti[0] - tj[0] * ti[2], nz = tj[0] * ti[1] - tj[1] * ti[0];
-    const L = Math.hypot(nx, ny, nz) || 1; const k = (j * (NI + 1) + i) * 3;
-    nor[k] = nx / L; nor[k + 1] = ny / L; nor[k + 2] = nz / L;
-  }
-  const idx = [];
-  for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) {
-    const a = j * (NI + 1) + i, b = a + 1, c = a + (NI + 1), d = c + 1;
-    idx.push(a, c, b, b, c, d);
-  }
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  return geo;
+for (const R of Object.values(REG)) {
+  R.tex = new THREE.CanvasTexture(R.texCanvas);
+  R.tex.colorSpace = THREE.SRGBColorSpace; R.tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  R.mat = new THREE.MeshPhysicalMaterial({ ...skinMatOpts, map: R.tex });
+  R.mesh = new THREE.Mesh(new THREE.BufferGeometry(), R.mat); R.mesh.userData.region = R.key;
 }
-// rounded end cap: a shallow dome pushed out along the tube direction (reads as a shoulder socket / forearm end)
-function capGeometry(j, jIn, depthK) {
-  const { P } = grid, ring = [], cen = (jj) => { const c = new THREE.Vector3(); for (let i = 0; i < NI; i++) { const k = (jj * (NI + 1) + i) * 3; c.x += P[k]; c.y += P[k + 1]; c.z += P[k + 2]; } return c.multiplyScalar(1 / NI); };
+const PARTS = {
+  leftArm: { regions: [REG.leftArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  rightArm: { regions: [REG.rightArm], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+  torso: { regions: [REG.front, REG.back], capMat: new THREE.MeshPhysicalMaterial({ ...skinMatOpts }), caps: [] },
+};
+const bodyGroup = new THREE.Group(); scene.add(bodyGroup);
+for (const R of Object.values(REG)) bodyGroup.add(R.mesh);
+function setCapColours() { for (const p of Object.values(PARTS)) p.capMat.color.set(state.skin).multiplyScalar(0.86); }
+
+function gridGeometry(R) {
+  const NC = R.NC, NR = R.NR, n = (NC + 1) * (NR + 1), uv = new Float32Array(n * 2), idx = [];
+  for (let k = 0; k < n; k++) { uv[k * 2] = R.X[k] / R.DW; uv[k * 2 + 1] = 1 - R.Y[k] / R.DH; }
+  for (let j = 0; j < NR; j++) for (let i = 0; i < NC; i++) {
+    const a = j * (NC + 1) + i, b = a + 1, c = a + (NC + 1), d = c + 1;
+    R.flip ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(R.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(R.N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+// rounded end cap on an arm ring
+function armCap(R, j, jIn, depthK, outward) {
+  const P = R.P, ring = [], cen = (jj) => { const c = new THREE.Vector3(); for (let i = 0; i < NI; i++) { const k = (jj * (NI + 1) + i) * 3; c.x += P[k]; c.y += P[k + 1]; c.z += P[k + 2]; } return c.multiplyScalar(1 / NI); };
   const c0 = cen(j), axis = c0.clone().sub(cen(jIn)).normalize();
   let rMean = 0;
   for (let i = 0; i < NI; i++) { const k = (j * (NI + 1) + i) * 3; const v = new THREE.Vector3(P[k], P[k + 1], P[k + 2]); ring.push(v); rMean += v.distanceTo(c0) / NI; }
   const depth = rMean * depthK, NR = 8, pos = [], idx = [];
-  for (let r = 0; r < NR; r++) {
-    const a = r / NR * Math.PI / 2, sc = Math.cos(a), up = Math.sin(a) * depth;
-    for (let i = 0; i < NI; i++) { const v = ring[i].clone().sub(c0).multiplyScalar(sc).add(c0).addScaledVector(axis, up); pos.push(v.x, v.y, v.z); }
-  }
+  for (let r = 0; r < NR; r++) { const a = r / NR * Math.PI / 2, sc = Math.cos(a), up = Math.sin(a) * depth; for (let i = 0; i < NI; i++) { const v = ring[i].clone().sub(c0).multiplyScalar(sc).add(c0).addScaledVector(axis, up); pos.push(v.x, v.y, v.z); } }
   const tip = c0.clone().addScaledVector(axis, depth); pos.push(tip.x, tip.y, tip.z);
-  const T = NR * NI;
-  const outward = j === 0;
-  for (let r = 0; r < NR - 1; r++) for (let i = 0; i < NI; i++) {
-    const a = r * NI + i, b = r * NI + (i + 1) % NI, c = a + NI, d = b + NI;
-    outward ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d);
-  }
+  const T = NR * NI; if (R.flip) outward = !outward;
+  for (let r = 0; r < NR - 1; r++) for (let i = 0; i < NI; i++) { const a = r * NI + i, b = r * NI + (i + 1) % NI, c = a + NI, d = b + NI; outward ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d); }
   for (let i = 0; i < NI; i++) { const a = (NR - 1) * NI + i, b = (NR - 1) * NI + (i + 1) % NI; outward ? idx.push(a, b, T) : idx.push(a, T, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-const armGroup = new THREE.Group(); scene.add(armGroup);
-const armMesh = new THREE.Mesh(buildArmGeometry(), armMat); armGroup.add(armMesh);
-armGroup.add(new THREE.Mesh(capGeometry(0, 4, 0.1), capMat));
-armGroup.add(new THREE.Mesh(capGeometry(NJ, NJ - 4, 0.3), capMat));
-
-// ---- torso stub (context only, untextured) ----
-const X_MID = -13.2;
-const TORSO_KEYS = [ // y, half-width, half-depth, superellipse exponent, z-centre  (bust cut at about elbow height)
-  [-33, 13.0, 9.5, 2.3, 0], [-24, 13.9, 10.1, 2.35, 0], [-14, 14.7, 10.5, 2.4, 0], [-6, 15.1, 10.6, 2.5, -0.2],
-  [0, 15.4, 10.3, 2.6, -0.4], [4, 15.9, 9.9, 2.6, -0.7], [8, 15.7, 9.1, 2.5, -1.0], [10.5, 14.8, 7.9, 2.4, -1.2],
-  [11.5, 13.6, 7.2, 2.35, -1.3], [12.5, 11.6, 6.6, 2.3, -1.4], [13.5, 9.2, 6.1, 2.2, -1.4], [14.3, 7.4, 5.8, 2.1, -1.3],
-  [15.2, 6.4, 5.6, 2.0, -1.2], [17, 6.0, 5.5, 2.0, -1.0], [19, 5.9, 5.4, 2.0, -0.8],
-];
-function buildTorso() {
-  const NS = 96, NY = 90, y0 = TORSO_KEYS[0][0], y1 = TORSO_KEYS[TORSO_KEYS.length - 1][0];
-  const pos = [], idx = [];
-  const col = (n) => TORSO_KEYS.map(k => [k[0], k[n]]);
-  const kA = col(1), kB = col(2), kN = col(3), kZ = col(4);
-  for (let j = 0; j <= NY; j++) {
-    const y = lerp(y1, y0, j / NY);
-    const a = keyInterp(kA, y), b = keyInterp(kB, y), n = keyInterp(kN, y), zc = keyInterp(kZ, y);
-    for (let i = 0; i < NS; i++) {
-      const t = i / NS * Math.PI * 2, c = Math.cos(t), s = Math.sin(t);
-      const px = X_MID + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n), pz = zc + b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
-      pos.push(px, y, pz);
-    }
-  }
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NS; i++) {
-    const a = j * NS + i, b = j * NS + (i + 1) % NS, c = a + NS, d = b + NS;
-    idx.push(a, b, c, b, d, c);
-  }
-  // caps
-  const top = pos.length / 3; pos.push(X_MID, y1, keyInterp(kZ, y1));
-  const bot = pos.length / 3; pos.push(X_MID, y0, keyInterp(kZ, y0));
-  for (let i = 0; i < NS; i++) { idx.push(top, (i + 1) % NS, i); idx.push(bot, NY * NS + i, NY * NS + (i + 1) % NS); }
+function torsoCap(j, up) {   // flat cap over a full torso ring (neck top / bottom cut)
+  const y = tRowY(j), v = new THREE.Vector3(), pos = [], idx = [], N = Math.round(360 / PSI_STEP);
+  let cx = 0, cz = 0;
+  for (let i = 0; i < N; i++) { torsoPoint(-180 + i * PSI_STEP, y, v); pos.push(v.x, v.y, v.z); cx += v.x / N; cz += v.z / N; }
+  pos.push(cx, y * TP.len, cz);
+  for (let i = 0; i < N; i++) { const a = i, b = (i + 1) % N; up ? idx.push(N, a, b) : idx.push(N, b, a); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
-const torso = new THREE.Mesh(buildTorso(), torsoMat);
-torso.renderOrder = -1;
-scene.add(torso);
-
-// centre the scene on the arm
-const armBox = new THREE.Box3().setFromObject(armMesh);
-const ARM_C = armBox.getCenter(new THREE.Vector3());
-const ARM_SIZE = armBox.getSize(new THREE.Vector3());
-for (const o of [armGroup, torso]) o.position.sub(ARM_C);
-const TARGET = new THREE.Vector3(0, 0, 0);
-const SHOULDER = new THREE.Vector3().copy(mapTo3D(0, -8)).sub(ARM_C);
-function mapTo3D(th, h) { // approximate 3D point on the arm for (θ, h) — used for camera targets
-  let fi = ((SEAM - th) / 360) * NI; fi = Math.round(((fi % NI) + NI) % NI);
-  let j = 0; while (j < NJ && grid.rowH[j] < h) j++;
-  const k = (j * (NI + 1) + fi) * 3; return new THREE.Vector3(grid.P[k], grid.P[k + 1], grid.P[k + 2]);
+function rebuildMeshes() {
+  for (const R of Object.values(REG)) { R.mesh.geometry.dispose(); R.mesh.geometry = gridGeometry(R); }
+  for (const p of Object.values(PARTS)) { for (const c of p.caps) { bodyGroup.remove(c); c.geometry.dispose(); } p.caps = []; }
+  const addCap = (part, g) => { const m = new THREE.Mesh(g, PARTS[part].capMat); bodyGroup.add(m); PARTS[part].caps.push(m); };
+  for (const key of ['leftArm', 'rightArm']) { const R = REG[key]; addCap(key, armCap(R, 0, 4, 0.1, true)); addCap(key, armCap(R, NJ, NJ - 4, 0.3, false)); }
+  addCap('torso', torsoCap(0, true)); addCap('torso', torsoCap(NTJ, false));
+  // centre the body in the scene; work out camera targets per area
+  const box = new THREE.Box3();
+  for (const R of Object.values(REG)) box.union(R.mesh.geometry.boundingBox);
+  bodyGroup.position.set(-TP.xmid, -box.getCenter(new THREE.Vector3()).y, 0);
+  bodyGroup.updateMatrixWorld(true);
+  for (const R of Object.values(REG)) {
+    const b = (R.kind === 'torso' ? REG.front.mesh.geometry.boundingBox.clone().union(REG.back.mesh.geometry.boundingBox) : R.mesh.geometry.boundingBox.clone()).applyMatrix4(bodyGroup.matrixWorld);
+    R.target = b.getCenter(new THREE.Vector3()); R.size = b.getSize(new THREE.Vector3());
+  }
+  for (const R of [REG.leftArm, REG.rightArm]) {   // top-down target: over the deltoid cap
+    let fi = Math.round((((SEAM - 0) / 360) * NI % NI + NI) % NI), j = 0; while (j < NJ && R.rowH[j] < -8) j++;
+    const k = (j * (NI + 1) + fi) * 3; R.shoulder = new THREE.Vector3(R.P[k], R.P[k + 1], R.P[k + 2]).applyMatrix4(bodyGroup.matrixWorld);
+  }
+  needsRender = true;
 }
 
-/* ---- camera presets (directions are from target toward camera) ---- */
-const PRESETS = {
-  front: { dir: [0.02, 0.06, 1], target: TARGET, dist: 1.0 },
-  outer: { dir: [1, 0.06, 0.1], target: TARGET, dist: 1.0 },
-  inner: { dir: [-0.86, -0.2, 0.5], target: TARGET.clone().add(new THREE.Vector3(0, -2, 0)), dist: 1.0 },
-  rear: { dir: [0.05, 0.06, -1], target: TARGET, dist: 1.0 },
-  top: { dir: [0.45, 1.0, 0.25], target: SHOULDER.clone().add(new THREE.Vector3(-1, 0, 0)), dist: 0.78 },
-};
-function fitDist(cam, scale = 1) {
-  const h = ARM_SIZE.y * 1.12, w = 26;
+/* ---- camera presets per body area (directions point from target to camera) ---- */
+function presetsFor(R) {
+  if (R.kind === 'arm') {
+    const s = R.side;
+    return [
+      { key: 'front', label: 'Front', dir: [0.02 * s, 0.06, 1], exp: true },
+      { key: 'outer', label: 'Outer', dir: [1 * s, 0.06, 0.1], exp: true, def: true },
+      { key: 'inner', label: 'Inner bicep', dir: [-0.86 * s, -0.2, 0.5], dy: -2, exp: true },
+      { key: 'rear', label: 'Rear', dir: [0.05 * s, 0.06, -1], exp: true },
+      { key: 'top', label: 'Top-down', dir: [0.45 * s, 1, 0.25], top: true, dist: 0.78 },
+    ];
+  }
+  const z = R.panel === 'front' ? 1 : -1;
+  return [
+    { key: 'main', label: R.panel === 'front' ? 'Front' : 'Back', dir: [0, 0.05, z], exp: true, def: true },
+    { key: 'q3l', label: '¾ left', dir: [0.68, 0.05, 0.73 * z], exp: true },
+    { key: 'q3r', label: '¾ right', dir: [-0.68, 0.05, 0.73 * z], exp: true },
+    { key: 'sidel', label: 'Left side', dir: [1, 0.03, 0.06 * z], exp: true },
+    { key: 'sider', label: 'Right side', dir: [-1, 0.03, 0.06 * z], exp: true },
+  ];
+}
+function presetView(R, p, cam) {
+  const target = (p.top ? R.shoulder.clone().add(new THREE.Vector3(-R.side, 0, 0)) : R.target.clone()).add(new THREE.Vector3(0, p.dy || 0, 0));
+  const dir = new THREE.Vector3(...p.dir).normalize();
+  return { target, pos: target.clone().add(dir.multiplyScalar(fitDist(cam, R, p, dir))) };
+}
+function fitDist(cam, R, p, dir) {
+  const arm = R.kind === 'arm';
+  const h = R.size.y * (arm ? 1.12 : 1.1), w = arm ? 26 : (Math.abs(dir.x) > 0.9 ? R.size.z + 14 : R.size.x * 1.15 + 10);
   const vf = cam.fov * D2R, hf = 2 * Math.atan(Math.tan(vf / 2) * cam.aspect);
-  return Math.max((h / 2) / Math.tan(vf / 2), (w / 2) / Math.tan(hf / 2)) * scale + 6;
+  return Math.max((h / 2) / Math.tan(vf / 2), (w / 2) / Math.tan(hf / 2)) * (p.dist || 1) + 6;
 }
 let camTween = null;
-function goPreset(name, instant) {
-  const p = PRESETS[name];
-  const dir = new THREE.Vector3(...p.dir).normalize();
-  const target = p.target.clone();
-  const pos = target.clone().add(dir.multiplyScalar(fitDist(camera, p.dist)));
-  document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === name));
+function goPreset(key, instant) {
+  const R = curR(), list = presetsFor(R), p = list.find(q => q.key === key) || list.find(q => q.def);
+  state.preset = p.key;
+  const { target, pos } = presetView(R, p, camera);
+  document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === p.key));
   if (instant) { camera.position.copy(pos); controls.target.copy(target); controls.update(); needsRender = true; return; }
-  // tween along a sphere-ish path around the target
-  const fromT = controls.target.clone(), fromP = camera.position.clone();
-  const fromOff = fromP.clone().sub(fromT), toOff = pos.clone().sub(target);
-  const r0 = fromOff.length(), r1 = toOff.length();
-  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion().setFromUnitVectors(fromOff.clone().normalize(), toOff.clone().normalize());
-  camTween = { t0: performance.now(), dur: 650, fromT, target, fromOff: fromOff.normalize(), r0, r1, q0, q1 };
+  const fromT = controls.target.clone(), fromOff = camera.position.clone().sub(fromT), toOff = pos.clone().sub(target);
+  const q1 = new THREE.Quaternion().setFromUnitVectors(fromOff.clone().normalize(), toOff.clone().normalize());
+  camTween = { t0: performance.now(), dur: 650, fromT, target, fromOff: fromOff.clone().normalize(), r0: fromOff.length(), r1: toOff.length(), q0: new THREE.Quaternion(), q1 };
 }
 function stepTween(now) {
   if (!camTween) return;
   const k = clamp((now - camTween.t0) / camTween.dur, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  const q = camTween.q0.clone().slerp(camTween.q1, e);
-  const off = camTween.fromOff.clone().applyQuaternion(q).multiplyScalar(lerp(camTween.r0, camTween.r1, e));
+  const off = camTween.fromOff.clone().applyQuaternion(camTween.q0.clone().slerp(camTween.q1, e)).multiplyScalar(lerp(camTween.r0, camTween.r1, e));
   controls.target.lerpVectors(camTween.fromT, camTween.target, e);
   camera.position.copy(controls.target).add(off);
   if (k >= 1) camTween = null;
 }
-controls.addEventListener('start', () => { camTween = null; document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('on')); });
+controls.addEventListener('start', () => { camTween = null; state.preset = null; document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('on')); });
 
-// torso fades out when the camera looks at the inner arm from the body side
-function torsoFadeFor(cam, target = controls.target) {
-  if (!state.torso) return 0;
+// parts that block the view of the area being edited fade out (inner arm → torso & other arm; ribs → arm)
+function partOpacity(part, cam, target, regionKey) {
+  const A = REG[regionKey];
+  if (part === A.part) return 1;
+  if (!state.context) return 0;
   const d = cam.position.clone().sub(target).normalize();
-  return 1 - smooth(0.12, 0.42, -d.x) * (1 - smooth(0.6, 0.85, d.y));
+  if (A.kind === 'arm') return 1 - smooth(0.12, 0.42, -A.side * d.x) * (1 - smooth(0.6, 0.85, d.y));
+  if (part === 'leftArm') return 1 - smooth(0.8, 0.95, d.x);
+  if (part === 'rightArm') return 1 - smooth(0.8, 0.95, -d.x);
+  return 1;
 }
-function applyTorso(cam, target) {
-  const o = torsoFadeFor(cam, target);
-  torso.visible = o > 0.02; torsoMat.opacity = o; torsoMat.transparent = o < 0.999; torsoMat.depthWrite = o > 0.6;
+function applyFades(cam, target, regionKey = state.region) {
+  for (const [name, p] of Object.entries(PARTS)) {
+    const o = partOpacity(name, cam, target, regionKey), vis = o > 0.02;
+    for (const m of [...p.regions.map(R => R.mat), p.capMat]) { m.opacity = o; m.transparent = o < 0.999; m.depthWrite = o > 0.6; }
+    for (const R of p.regions) R.mesh.visible = vis;
+    for (const c of p.caps) c.visible = vis;
+  }
 }
 
-const pip = document.getElementById('pip');
+const pip = $('pip');
 function placeRenderer() {
   const inPip = MOBILE_MQ.matches && document.body.dataset.tab === 'map';
   const host = inPip ? pip : wrap3d;
@@ -1277,31 +1438,68 @@ function placeRenderer() {
   resize3d();
 }
 function resize3d() {
-  const host = renderer.domElement.parentNode || wrap3d;
-  const w = host.clientWidth, h = host.clientHeight;
+  const host = renderer.domElement.parentNode || wrap3d, w = host.clientWidth, h = host.clientHeight;
   if (!w || !h) return;
   renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); needsRender = true;
 }
 function syncLights(cam) { lightRig.quaternion.copy(cam.quaternion); lightRig.position.copy(cam.position); }
-
-function updateTexture() {
-  renderFabricTo(texCtx, TEX_SCALE, state.zones3d ? ovTexImg : null);
-  armTex.needsUpdate = true;
-  texDirty = false;
-}
-// render on demand: only when the camera, texture, size or materials changed (saves battery on phones)
+function updateTexture(R, mode = 'tex') { renderRegion(R, R.texCtx, R.texScale, mode); R.tex.needsUpdate = true; R.texDirty = false; }
+// render on demand: only when the camera, a texture, the size or materials changed
 function loop(now) {
   requestAnimationFrame(loop);
   const host = renderer.domElement.parentNode;
-  if (!host || !host.clientWidth) return;      // 3D not on screen (phone tab): skip work, texture stays dirty
-  if (texDirty) { updateTexture(); needsRender = true; }
+  if (!host || !host.clientWidth) return;
+  const R = curR();
+  if (R.texDirty) { updateTexture(R); needsRender = true; }
+  else { const o = REG_ORDER.map(k => REG[k]).find(x => x.texDirty); if (o) { updateTexture(o); needsRender = true; } }   // one other area per frame
   if (camTween) { stepTween(now); needsRender = true; }
   if (controls.update()) needsRender = true;
   if (!needsRender) return;
   needsRender = false;
-  syncLights(camera);
-  applyTorso(camera);
+  syncLights(camera); applyFades(camera, controls.target);
   renderer.render(scene, camera);
+}
+// click / tap a body part in 3D to edit its map
+{
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!down || !controls.enabled) return;
+    const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
+    if (moved > 6 || dt > 600) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(Object.values(REG).map(R => R.mesh).filter(m => m.visible && m.material.opacity > 0.5), false)[0];
+    if (hit && hit.object.userData.region !== state.region) setRegion(hit.object.userData.region);
+  });
+}
+
+/* =====================================================================
+   Body areas: switching
+   ===================================================================== */
+function setRegion(key, { instant = false } = {}) {
+  const prev = curR(), next = REG[key];
+  fcanvas.discardActiveObject();
+  if (prev !== next) {
+    prev.objects = fcanvas.getObjects().slice();
+    if (prev.objects.length) fcanvas.remove(...prev.objects);
+    state.region = key;
+    if (next.objects.length) fcanvas.add(...next.objects);
+    next.objects = [];
+  }
+  state.region = key;
+  fcanvas.setBackgroundImage(next.bg);
+  overlay.set({ width: next.DW, height: next.DH });
+  fcanvas.setOverlayImage(overlay);
+  fit2d(); fcanvas.requestRenderAll();
+  document.querySelectorAll('#regions [data-region]').forEach(b => b.classList.toggle('on', b.dataset.region === key));
+  $('presets').innerHTML = presetsFor(next).map(p => `<button data-cam="${p.key}">${p.label}</button>`).join('');
+  document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => goPreset(b.dataset.cam));
+  $('mapTitle').textContent = next.label + ' map';
+  $('layersTitle').textContent = next.label + ' layers';
+  goPreset(null, instant);
+  needsRender = true; syncUI(); scheduleSave();
 }
 
 /* =====================================================================
@@ -1311,94 +1509,93 @@ async function exportSheet() {
   toast('Rendering sheet…');
   await new Promise(r => setTimeout(r, 30));
   const prevActive = fcanvas.getActiveObject();
-  // clean texture (no zones) for the 3D renders
-  renderFabricTo(texCtx, TEX_SCALE, null); armTex.needsUpdate = true;
-  const TW = 760, TH = 1080, PAD = 40, HEAD = 150, LEG = 46;
-  const mapH = TH, mapW = Math.round(mapH * DW / DH);
-  const lays = layers().filter(l => l.visible);
-  const legendRows = Math.max(1, lays.length);
-  const W = PAD * 2 + TW * 4 + PAD * 4 + mapW, H = HEAD + TH + PAD * 2 + 60 + legendRows * LEG + 40;
+  fcanvas.discardActiveObject();
+  let rows = REG_ORDER.map(k => REG[k]).filter(R => regionLayers(R).some(l => l.visible));
+  if (!rows.length) rows = [curR()];
+  for (const R of Object.values(REG)) updateTexture(R, null);   // clean textures (no zone paint)
+  // layout (scaled down if the sheet would exceed mobile canvas limits)
+  const base = { TW: 760, TH: 1080, PAD: 40, HEAD: 150, RH: 64, LEG: 46, GAP: 34 };
+  const legendH = (R) => (Math.max(1, regionLayers(R).filter(l => l.visible).length)) * base.LEG + 40;
+  const mapWOf = (R) => Math.round(base.TH * (R.bbox.x1 - R.bbox.x0 + 80) / (R.bbox.y1 - R.bbox.y0 + 80));
+  const rowW = (R) => base.PAD + presetsFor(R).filter(p => p.exp).length * (base.TW + base.PAD) + mapWOf(R) + base.PAD;
+  let W = Math.max(...rows.map(rowW), 1400), H = base.HEAD + rows.reduce((s, R) => s + base.RH + base.TH + base.GAP + legendH(R) + base.PAD, 0);
+  const k = Math.min(1, Math.sqrt((SMALL_DEVICE ? 9e6 : 15e6) / (W * H)));
+  const S = Object.fromEntries(Object.entries(base).map(([a, v]) => [a, Math.round(v * k)]));
+  W = Math.round(W * k); H = Math.round(H * k);
   const out = mkCanvas(W, H), x = out.getContext('2d');
   const paperBg = '#f4f2ee';
   x.fillStyle = paperBg; x.fillRect(0, 0, W, H);
-  // header
-  x.fillStyle = '#1d1d1f'; x.font = '700 46px system-ui, sans-serif'; x.textBaseline = 'alphabetic';
-  x.fillText('Left-arm patchwork: placement reference', PAD, 70);
-  x.font = '400 24px system-ui, sans-serif'; x.fillStyle = '#555';
-  const circ = state.armCirc > 0 ? state.armCirc : MODEL_CIRC;
-  x.fillText(`${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}  ·  sizes in cm for a ${circ.toFixed(1)} cm mid-upper-arm circumference  ·  model is an average adult arm, so adjust to the client`, PAD, 112);
-  // 3D renders
+  const font = (w, s) => `${w} ${Math.round(s * k)}px system-ui, sans-serif`;
+  x.fillStyle = '#1d1d1f'; x.font = font(700, 46); x.textBaseline = 'alphabetic';
+  x.fillText('Patchwork tattoo: placement reference', S.PAD, Math.round(70 * k));
+  x.font = font(400, 24); x.fillStyle = '#555';
+  const B = state.body, shape = B.shape < 0.15 ? 'masculine' : B.shape > 0.85 ? 'feminine' : `${Math.round(B.shape * 100)}% feminine`;
+  x.fillText(`${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}  ·  body: ${shape}, build ${Math.round(B.build * 100)}%, upper arm ${BODY.armCirc.toFixed(1)} cm around  ·  sizes are real cm on that body; check against the client`, S.PAD, Math.round(112 * k));
   const oldPR = renderer.getPixelRatio(), oldSize = renderer.getSize(new THREE.Vector2());
-  renderer.setPixelRatio(1); renderer.setSize(TW, TH, false);
+  renderer.setPixelRatio(1); renderer.setSize(S.TW, S.TH, false);
   scene.background = new THREE.Color(paperBg);
-  const cam = new THREE.PerspectiveCamera(26, TW / TH, 1, 3000);
-  const views = [['FRONT', 'front'], ['OUTER PROFILE', 'outer'], ['INNER BICEP', 'inner'], ['REAR', 'rear']];
-  const savedTarget = controls.target.clone();
-  views.forEach(([label, key], n) => {
-    const p = PRESETS[key];
-    cam.position.copy(p.target).add(new THREE.Vector3(...p.dir).normalize().multiplyScalar(fitDist(cam, 1.0)));
-    cam.lookAt(p.target); cam.updateMatrixWorld();
-    controls.target.copy(p.target);
-    syncLights(cam); applyTorso(cam, p.target);
-    renderer.render(scene, cam);
-    const ox = PAD + n * (TW + PAD), oy = HEAD;
-    x.drawImage(renderer.domElement, ox, oy, TW, TH);
-    x.strokeStyle = '#d8d4cd'; x.lineWidth = 2; x.strokeRect(ox + 1, oy + 1, TW - 2, TH - 2);
-    x.fillStyle = '#1d1d1f'; x.font = '700 26px system-ui, sans-serif'; x.fillText(label, ox + 18, oy + 40);
-  });
-  controls.target.copy(savedTarget);
+  const cam = new THREE.PerspectiveCamera(26, S.TW / S.TH, 1, 4000);
+  let oy = S.HEAD;
+  for (const R of rows) {
+    x.fillStyle = '#1d1d1f'; x.font = font(700, 34); x.fillText(R.label.toUpperCase(), S.PAD, oy + Math.round(44 * k));
+    oy += S.RH;
+    const views = presetsFor(R).filter(p => p.exp);
+    views.forEach((p, n) => {
+      const { target, pos } = presetView(R, p, cam);
+      cam.position.copy(pos); cam.lookAt(target); cam.updateMatrixWorld();
+      syncLights(cam); applyFades(cam, target, R.key);
+      renderer.render(scene, cam);
+      const ox = S.PAD + n * (S.TW + S.PAD);
+      x.drawImage(renderer.domElement, ox, oy, S.TW, S.TH);
+      x.strokeStyle = '#d8d4cd'; x.lineWidth = 2; x.strokeRect(ox + 1, oy + 1, S.TW - 2, S.TH - 2);
+      x.fillStyle = '#1d1d1f'; x.font = font(700, 26); x.fillText(p.label.toUpperCase(), ox + Math.round(18 * k), oy + Math.round(40 * k));
+    });
+    // flat map, cropped to the pattern
+    const bx = R.bbox.x0 - 40, by = R.bbox.y0 - 40, bw = R.bbox.x1 - R.bbox.x0 + 80, bh = R.bbox.y1 - R.bbox.y0 + 80;
+    const mapW = Math.round(S.TH * bw / bh), sc = S.TH / bh, mapC = mkCanvas(mapW, S.TH);
+    renderRegion(R, mapC.getContext('2d'), sc, 'print', bx, by);
+    const mx = S.PAD + views.length * (S.TW + S.PAD);
+    x.drawImage(mapC, mx, oy);
+    x.strokeStyle = '#d8d4cd'; x.strokeRect(mx + 1, oy + 1, mapW - 2, S.TH - 2);
+    x.fillStyle = '#1d1d1f'; x.font = font(700, 26); x.fillText('FLAT SKIN MAP', mx + Math.round(18 * k), oy + Math.round(40 * k));
+    const bar = 5 * PX_PER_CM * sc;
+    x.fillRect(mx + Math.round(18 * k), oy + S.TH - Math.round(34 * k), bar, Math.max(3, Math.round(8 * k)));
+    x.font = font(500, 20); x.fillText('5 cm', mx + Math.round(26 * k) + bar, oy + S.TH - Math.round(24 * k));
+    oy += S.TH + S.GAP;
+    // legend
+    const lays = regionLayers(R).filter(l => l.visible);
+    x.font = font(400, 23);
+    if (!lays.length) { x.fillStyle = '#777'; x.fillText('(no designs)', S.PAD, oy + Math.round(20 * k)); }
+    [...lays].reverse().forEach((l, n) => {
+      const y = oy + n * S.LEG, el = l.getElement(), t = Math.round(36 * k), ts = t / Math.max(el.width, el.height);
+      x.fillStyle = '#fff'; x.fillRect(S.PAD, y, t + 4, t + 4); x.drawImage(el, S.PAD + 2 + (t - el.width * ts) / 2, y + 2 + (t - el.height * ts) / 2, el.width * ts, el.height * ts);
+      x.fillStyle = '#1d1d1f';
+      const zone = zoneAt(R, l.left, l.top);
+      x.fillText(`${l.L.name}  —  ${pxToCm(l.getScaledWidth()).toFixed(1)} × ${pxToCm(l.getScaledHeight()).toFixed(1)} cm  ·  rotated ${Math.round(((l.angle + 180) % 360 + 360) % 360 - 180)}°${l.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(l.opacity * 100)}%${zone ? '  ·  centre in ' + zone : ''}`, S.PAD + t + Math.round(16 * k), y + Math.round(28 * k));
+    });
+    oy += Math.round(legendH(R) * k) + S.PAD;
+  }
   scene.background = BG3D;
   renderer.setPixelRatio(oldPR); renderer.setSize(oldSize.x, oldSize.y, false);
-  // flat map with zones
-  const overlayPrint = mkCanvas(DW, DH);
-  drawOverlay(overlayPrint.getContext('2d'), 'print');
-  const ovPrintImg = new fabric.Image(overlayPrint, { left: 0, top: 0, objectCaching: false });
-  const mapC = mkCanvas(DW, DH);
-  fcanvas.discardActiveObject();
-  renderFabricTo(mapC.getContext('2d'), 1, ovPrintImg);
-  const mx = PAD + 4 * (TW + PAD), my = HEAD;
-  x.drawImage(mapC, mx, my, mapW, mapH);
-  x.strokeStyle = '#d8d4cd'; x.strokeRect(mx + 1, my + 1, mapW - 2, mapH - 2);
-  x.fillStyle = '#1d1d1f'; x.font = '700 26px system-ui, sans-serif'; x.fillText('FLAT SKIN MAP', mx + 18, my + 40);
-  // scale bar (5 cm)
-  const s = mapW / DW, bar = 5 * PX_PER_CM / cmScale() * s;
-  x.fillStyle = '#1d1d1f'; x.fillRect(mx + 18, my + mapH - 34, bar, 8);
-  x.font = '500 20px system-ui, sans-serif'; x.fillText('5 cm', mx + 26 + bar, my + mapH - 24);
-  // legend
-  let ly = HEAD + TH + PAD + 30;
-  x.font = '700 26px system-ui, sans-serif'; x.fillStyle = '#1d1d1f'; x.fillText('DESIGNS', PAD, ly); ly += 18;
-  x.font = '400 23px system-ui, sans-serif';
-  if (!lays.length) { x.fillStyle = '#777'; x.fillText('(no layers)', PAD, ly + 30); }
-  [...lays].reverse().forEach((l, n) => {
-    const y = ly + n * LEG;
-    const th = new Image(); // thumbnails drawn from element directly
-    const el = l.getElement(), ts = 36 / Math.max(el.width, el.height);
-    x.fillStyle = '#fff'; x.fillRect(PAD, y + 4, 40, 40); x.drawImage(el, PAD + 2 + (36 - el.width * ts) / 2, y + 6 + (36 - el.height * ts) / 2, el.width * ts, el.height * ts);
-    x.fillStyle = '#1d1d1f';
-    const wcm = pxToCm(l.getScaledWidth()), hcm = pxToCm(l.getScaledHeight());
-    const zone = zoneAt(l.left, l.top);
-    x.fillText(`${l.L.name}  —  ${wcm.toFixed(1)} × ${hcm.toFixed(1)} cm  ·  rotated ${Math.round(((l.angle + 180) % 360) - 180)}°${l.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(l.opacity * 100)}%${zone ? '  ·  centre in ' + zone : ''}`, PAD + 56, y + 32);
-  });
-  if (prevActive) fcanvas.setActiveObject(prevActive);
-  texDirty = true; needsRender = true; fcanvas.requestRenderAll();
+  if (prevActive && prevActive.canvas) fcanvas.setActiveObject(prevActive);
+  for (const R of Object.values(REG)) R.texDirty = true;
+  needsRender = true; fcanvas.requestRenderAll();
   const name = `tattoo-placement-${new Date().toISOString().slice(0, 10)}.png`;
   out.toBlob(async (blob) => {
-    // phones: offer the share sheet (Messages, mail, Instagram…); fall back to a normal download
     if (COARSE && navigator.canShare) {
       try {
         const file = new File([blob], name, { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Tattoo placement reference' }); toast('Artist sheet ready'); return; }
       } catch (err) { if (err && err.name === 'AbortError') return; }
     }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = name; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast('Artist sheet downloaded');
   }, 'image/png');
 }
-function zoneAt(px, py) {
+function zoneAt(R, px, py) {
   const c = mkCanvas(1, 1).getContext('2d');
-  for (const z of [...ZONES].reverse()) { const p = new Path2D(); p.moveTo(...z.poly[0]); z.poly.forEach(q => p.lineTo(...q)); p.closePath(); if (c.isPointInPath(p, px, py)) return z.name; }
+  for (const z of [...R.zones].reverse()) if (c.isPointInPath(z.path, px, py)) return z.name;
   return null;
 }
 
@@ -1407,31 +1604,36 @@ function zoneAt(px, py) {
    ===================================================================== */
 function serialize() {
   return {
-    app: 'left-arm-patchwork-planner', version: 1,
-    settings: { skin: state.skin, skinDetail: state.skinDetail, armCirc: state.armCirc },
-    layers: layers().map(l => ({
-      name: l.L.name, src: srcURLOf(l), paperCut: l.L.paperCut, blend: l.L.blend,
+    app: 'patchwork-planner', version: 2,
+    settings: { skin: state.skin, skinDetail: state.skinDetail, body: { ...state.body }, region: state.region },
+    layers: allLayers().map(([R, l]) => ({
+      region: R.key, name: l.L.name, src: srcURLOf(l), paperCut: l.L.paperCut, blend: l.L.blend,
       left: l.left, top: l.top, scaleX: l.scaleX, angle: l.angle, flipX: l.flipX, flipY: l.flipY, opacity: l.opacity, visible: l.visible,
     })),
   };
 }
 async function deserialize(data) {
   if (!data || !Array.isArray(data.layers)) throw new Error('Not a planner file');
-  // decode everything first so a bad file leaves the current layout untouched
   const imgs = await Promise.all(data.layers.map(L => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('bad image')); i.src = L.src; })));
+  const v1 = !data.version || data.version < 2;
   clearTimeout(saveTimer); loadingProject = true;
   try {
-  fcanvas.getObjects().slice().forEach(o => fcanvas.remove(o));
-  if (data.settings) {
-    state.skin = data.settings.skin || state.skin; state.skinDetail = data.settings.skinDetail ?? state.skinDetail; state.armCirc = data.settings.armCirc || 0;
-  }
-  data.layers.forEach((L, n) => {
-    const src = toSourceCanvas(imgs[n]);
-    makeLayer(src, { name: L.name, srcURL: L.src, paperCut: L.paperCut, blend: L.blend, left: L.left, top: L.top, scale: L.scaleX, angle: L.angle, flipX: L.flipX, flipY: L.flipY, opacity: L.opacity, visible: L.visible });
-  });
+    fcanvas.discardActiveObject();
+    fcanvas.getObjects().slice().forEach(o => fcanvas.remove(o));
+    for (const R of Object.values(REG)) { R.objects = []; R.texDirty = true; }
+    const S = data.settings || {};
+    state.skin = S.skin || state.skin; state.skinDetail = S.skinDetail ?? state.skinDetail;
+    state.body = v1 ? { shape: 0, build: 0.5, armCirc: S.armCirc || 0 } : { shape: 0, build: 0.5, armCirc: 0, ...(S.body || {}) };
+    rebuildBody(true);
+    const region = REG[S.region] ? S.region : 'leftArm';
+    state.region = region;
+    const a8 = REG.leftArm.map(45, 8), dx = v1 ? a8.x - V1_ANCHOR.x : 0, dy = v1 ? a8.y - V1_ANCHOR.y : 0;   // v1 → v2 map frame
+    data.layers.forEach((L, n) => {
+      const key = REG[L.region] ? L.region : 'leftArm';
+      makeLayer(toSourceCanvas(imgs[n]), { region: key, name: L.name, srcURL: L.src, paperCut: L.paperCut, blend: L.blend, left: L.left + dx, top: L.top + dy, scale: L.scaleX, angle: L.angle, flipX: L.flipX, flipY: L.flipY, opacity: L.opacity, visible: L.visible });
+    });
   } finally { loadingProject = false; }
-  fcanvas.discardActiveObject();
-  applySettingsUI(); refreshSkin(); refreshOverlays(); syncUI();
+  applySettingsUI(); refreshSkin(); setRegion(state.region, { instant: true });
 }
 const DB = { name: 'tattoo-planner', store: 'kv' };
 function idb() { return new Promise((res, rej) => { const r = indexedDB.open(DB.name, 1); r.onupgradeneeded = () => r.result.createObjectStore(DB.store); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
@@ -1441,39 +1643,59 @@ let saveTimer = null, loadingProject = false;
 function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { if (!loadingProject) idbSet('autosave', serialize()).catch(() => {}); }, 800); }
 
 /* =====================================================================
+   Body settings → rebuild
+   ===================================================================== */
+function rebuildBody(quiet) {
+  buildBody(); rebuildMeshes();
+  for (const R of Object.values(REG)) R.texDirty = true;
+  if (!quiet) {
+    const wasFit = Math.abs(fcanvas.getZoom() - fitZoom) < 1e-6;
+    overlay.set({ width: curR().DW, height: curR().DH });
+    if (wasFit) fit2d();
+    fcanvas.requestRenderAll();
+    if (state.preset) goPreset(state.preset, true);
+    $('armCirc').value = BODY.armCirc.toFixed(1);
+    syncUI();
+  }
+}
+let rebuildT = null;
+function scheduleRebuild() { clearTimeout(rebuildT); rebuildT = setTimeout(() => { rebuildBody(); scheduleSave(); }, 140); }
+
+/* =====================================================================
    UI wiring
    ===================================================================== */
-const $ = (id) => document.getElementById(id);
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
-
-// skin swatches
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
 function buildSwatches() {
   const box = $('swatches'); box.innerHTML = '';
   for (const c of SKINS) { const d = document.createElement('div'); d.className = 'sw' + (c === state.skin ? ' sel' : ''); d.style.background = c; d.title = c; d.onclick = () => setSkin(c); box.appendChild(d); }
   const pick = document.createElement('input'); pick.type = 'color'; pick.value = state.skin; pick.title = 'Custom skin tone'; pick.oninput = () => setSkin(pick.value); box.appendChild(pick);
 }
-function setSkin(c) { needsRender = true; state.skin = c; capMat.color.set(c).multiplyScalar(0.86); torsoMat.color.set(c); buildSwatches(); refreshSkin(); scheduleSave(); }
+function refreshSkin() { paintSkinTile(); for (const R of Object.values(REG)) R.texDirty = true; setCapColours(); needsRender = true; fcanvas.requestRenderAll(); }
+function setSkin(c) { state.skin = c; buildSwatches(); refreshSkin(); scheduleSave(); }
 function applySettingsUI() {
-  capMat.color.set(state.skin).multiplyScalar(0.86); torsoMat.color.set(state.skin); buildSwatches();
+  buildSwatches();
   $('skinDetail').value = Math.round(state.skinDetail * 100); $('skinDetailV').textContent = Math.round(state.skinDetail * 100) + '%';
-  $('armCirc').value = (state.armCirc > 0 ? state.armCirc : MODEL_CIRC).toFixed(1);
+  $('bShape').value = Math.round(state.body.shape * 100); $('bBuild').value = Math.round(state.body.build * 100);
+  $('armCirc').value = BODY.armCirc.toFixed(1);
+  $('armAuto').classList.toggle('on', !(state.body.armCirc > 0));
 }
 $('skinDetail').oninput = (e) => { state.skinDetail = e.target.value / 100; $('skinDetailV').textContent = e.target.value + '%'; refreshSkin(); scheduleSave(); };
-$('armCirc').onchange = (e) => { const v = parseFloat(e.target.value); state.armCirc = v > 0 ? v : 0; refreshOverlays(); syncUI(); scheduleSave(); };
+$('bShape').oninput = (e) => { state.body.shape = e.target.value / 100; scheduleRebuild(); };
+$('bBuild').oninput = (e) => { state.body.build = e.target.value / 100; scheduleRebuild(); };
+$('armCirc').onchange = (e) => { const v = parseFloat(e.target.value); state.body.armCirc = v > 0 ? clamp(v, 20, 46) : 0; $('armAuto').classList.toggle('on', !(state.body.armCirc > 0)); rebuildBody(); scheduleSave(); };
+$('armAuto').onclick = () => { state.body.armCirc = 0; $('armAuto').classList.add('on'); rebuildBody(); scheduleSave(); };
 
-// layer list
 const EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l18 18M10.6 5.1A11 11 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-3.2 4M6.6 6.6A18 18 0 0 0 1 12s4 7 11 7a10 10 0 0 0 5.4-1.6"/></svg>';
 function syncUI() {
   const ul = $('layers'); ul.innerHTML = '';
   const ls = layers().slice().reverse(), act = active();
-  if (!ls.length) ul.innerHTML = '<li class="empty" style="background:none;cursor:default">No layers yet. Add images or load the starter shapes.</li>';
+  if (!ls.length) ul.innerHTML = `<li class="empty" style="background:none;cursor:default">No designs on the ${curR().label.toLowerCase()} yet. Add images or load the starter shapes.</li>`;
   for (const l of ls) {
     const li = document.createElement('li'); li.className = (l === act ? 'sel ' : '') + (l.visible ? '' : 'hidden');
-    const w = pxToCm(l.getScaledWidth()), h = pxToCm(l.getScaledHeight());
     li.innerHTML = `<div class="th" style="background-image:url(${l.L.thumb})"></div><div class="nm"></div><button title="Show/hide">${l.visible ? EYE : EYE_OFF}</button><button title="Delete">✕</button>`;
     li.querySelector('.nm').textContent = l.L.name;
-    const sm = document.createElement('small'); sm.textContent = `${w.toFixed(1)} × ${h.toFixed(1)} cm · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`; li.querySelector('.nm').appendChild(sm);
+    const sm = document.createElement('small'); sm.textContent = `${pxToCm(l.getScaledWidth()).toFixed(1)} × ${pxToCm(l.getScaledHeight()).toFixed(1)} cm · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`; li.querySelector('.nm').appendChild(sm);
     li.onclick = () => { fcanvas.setActiveObject(l); fcanvas.requestRenderAll(); syncUI(); };
     const [bVis, bDel] = li.querySelectorAll('button');
     bVis.onclick = (e) => { e.stopPropagation(); l.visible = !l.visible; if (!l.visible && l === active()) fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); };
@@ -1481,9 +1703,9 @@ function syncUI() {
     ul.appendChild(li);
   }
   $('layerCount').textContent = ls.length;
+  document.querySelectorAll('#regions [data-region]').forEach(b => { const n = regionLayers(REG[b.dataset.region]).length; b.querySelector('.count').textContent = n ? n : ''; });
   $('selbar').classList.toggle('show', !!act);
   if (act) $('selName').textContent = act.L.name;
-  // properties
   const p = $('props');
   if (!act) { p.hidden = true; return; }
   p.hidden = false;
@@ -1496,6 +1718,7 @@ function syncUI() {
   $('pHeight').textContent = '× ' + pxToCm(act.getScaledHeight()).toFixed(1) + ' cm';
   document.querySelectorAll('#pBlend button').forEach(b => b.classList.toggle('on', b.dataset.v === act.L.blend));
   $('pFlip').classList.toggle('on', !!act.flipX); $('pFlipV').classList.toggle('on', !!act.flipY);
+  $('pMove').innerHTML = `<option value="">${curR().label} (here)</option>` + REG_ORDER.filter(k => k !== state.region).map(k => `<option value="${k}">${REG[k].label}</option>`).join('');
 }
 function removeLayer(l) { fcanvas.remove(l); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }
 function withActive(fn) { const a = active(); if (!a) return; fn(a); a.setCoords(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }
@@ -1505,7 +1728,7 @@ $('pOpacity').oninput = (e) => withActive(a => a.set('opacity', e.target.value /
 let paperT = null;
 $('pPaper').oninput = (e) => { $('pPaperV').textContent = e.target.value; const a = active(); if (!a) return; a.L.paperCut = +e.target.value; clearTimeout(paperT); paperT = setTimeout(() => { reprocess(a); syncUI(); scheduleSave(); }, 60); };
 $('pAngle').oninput = (e) => withActive(a => a.rotate(+e.target.value));
-$('pWidth').onchange = (e) => withActive(a => { const cm = parseFloat(e.target.value); if (cm > 0) a.scale((cm / cmScale()) * PX_PER_CM / a.width); });
+$('pWidth').onchange = (e) => withActive(a => { const cm = parseFloat(e.target.value); if (cm > 0) a.scale(cm * PX_PER_CM / a.width); });
 document.querySelectorAll('#pBlend button').forEach(b => b.onclick = () => withActive(a => { a.L.blend = b.dataset.v; a.globalCompositeOperation = b.dataset.v; }));
 $('pFlip').onclick = () => withActive(a => a.set('flipX', !a.flipX));
 $('pFlipV').onclick = () => withActive(a => a.set('flipY', !a.flipY));
@@ -1515,36 +1738,38 @@ $('pUp').onclick = () => withActive(a => a.bringForward());
 $('pDown').onclick = () => withActive(a => a.sendBackwards());
 $('pDelete').onclick = () => { const a = active(); if (a) removeLayer(a); };
 $('pDup').onclick = () => duplicate();
+$('pMove').onchange = (e) => {
+  const a = active(), to = e.target.value; e.target.value = ''; if (!a || !REG[to]) return;
+  const T = REG[to];
+  fcanvas.discardActiveObject(); fcanvas.remove(a);
+  a.set({ left: T.drop.x, top: T.drop.y }); a.setCoords(); T.objects.push(a); T.texDirty = true;
+  fcanvas.requestRenderAll(); syncUI(); scheduleSave(); toast(`Moved to ${T.label}`);
+};
 $('pReplace').onclick = () => $('replIn').click();
 $('replIn').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; const a = active(); if (!f || !a) return;
   try {
-    const src = await fileToCanvas(f);
-    const keepW = a.getScaledWidth(), keepH = a.getScaledHeight();
-    a.L.src = src; a.L.srcURL = null; a.L.paper = null; a.L.name = f.name.replace(/\.[^.]+$/, '');
+    const src = await fileToCanvas(f), keepW = a.getScaledWidth(), keepH = a.getScaledHeight();
+    a.L.src = src; a.L.srcURL = null; a.L.name = f.name.replace(/\.[^.]+$/, '');
     const { canvas, paper } = processInk(src, a.L.paperCut); a.L.paper = paper;
-    a.setElement(canvas);
-    // fit inside the old footprint, preserving the new image's aspect
-    a.scale(Math.min(keepW / canvas.width, keepH / canvas.height));
+    a.setElement(canvas); a.scale(Math.min(keepW / canvas.width, keepH / canvas.height));
     makeThumb(a); a.setCoords(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); toast('Image replaced');
   } catch (err) { console.error(err); toast("Couldn't read that image"); }
 };
 function duplicate() {
   const a = active(); if (!a) return;
-  const n = makeLayer(a.L.src, { name: a.L.name + ' copy', srcURL: a.L.srcURL, paperCut: a.L.paperCut, blend: a.L.blend, left: a.left + 40, top: a.top + 40, scale: a.scaleX, angle: a.angle, flipX: a.flipX, flipY: a.flipY, opacity: a.opacity });
-  n.L.paper = a.L.paper; fcanvas.setActiveObject(n); fcanvas.requestRenderAll(); syncUI(); scheduleSave();
+  const n = makeLayer(a.L.src, { name: a.L.name + ' copy', srcURL: a.L.srcURL, paperCut: a.L.paperCut, paper: a.L.paper, blend: a.L.blend, left: a.left + 40, top: a.top + 40, scale: a.scaleX, angle: a.angle, flipX: a.flipX, flipY: a.flipY, opacity: a.opacity });
+  fcanvas.setActiveObject(n); fcanvas.requestRenderAll(); syncUI(); scheduleSave();
 }
-
 fcanvas.on('selection:created', syncUI); fcanvas.on('selection:updated', syncUI); fcanvas.on('selection:cleared', syncUI);
 fcanvas.on('object:modified', () => { syncUI(); scheduleSave(); });
 fcanvas.on('object:scaling', () => { const a = active(); if (a) { $('pWidth').value = pxToCm(a.getScaledWidth()).toFixed(1); $('pHeight').textContent = '× ' + pxToCm(a.getScaledHeight()).toFixed(1) + ' cm'; } });
 fcanvas.on('object:rotating', () => { const a = active(); if (a) { const ang = Math.round(((a.angle + 180) % 360 + 360) % 360 - 180); $('pAngle').value = ang; $('pAngleV').textContent = ang + '°'; } });
 
-// toolbar
 $('btnAdd').onclick = $('btnAdd2').onclick = () => $('fileIn').click();
 $('fileIn').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
 $('btnStarters').onclick = () => addStarters();
-$('btnClear').onclick = () => { if (!layers().length || confirm('Remove all layers?')) { layers().forEach(l => fcanvas.remove(l)); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); } };
+$('btnClear').onclick = () => { const ls = layers(); if (!ls.length || confirm(`Remove all ${ls.length} designs from the ${curR().label.toLowerCase()}?`)) { ls.forEach(l => fcanvas.remove(l)); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); } };
 $('btnSave').onclick = () => {
   const blob = new Blob([JSON.stringify(serialize())], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `tattoo-layout-${new Date().toISOString().slice(0, 10)}.json`; a.click();
@@ -1556,17 +1781,16 @@ $('projIn').onchange = async (e) => {
   try { await deserialize(JSON.parse(await f.text())); scheduleSave(); toast('Layout opened'); } catch (err) { console.error(err); toast("That file isn't a planner layout"); }
 };
 $('btnExport').onclick = () => exportSheet().catch(err => { console.error(err); toast('Export failed: ' + err.message); });
-$('btnHelp').onclick = () => $('help').classList.add('show');
+$('btnHelp').onclick = $('btnHelp2').onclick = () => $('help').classList.add('show');
 $('helpClose').onclick = () => $('help').classList.remove('show');
 $('help').onclick = (e) => { if (e.target.id === 'help') $('help').classList.remove('show'); };
-$('tZones').onclick = (e) => { state.zones2d = !state.zones2d; e.target.classList.toggle('on', state.zones2d); refreshOverlays(); };
-$('tGrid').onclick = (e) => { state.grid = !state.grid; e.target.classList.toggle('on', state.grid); refreshOverlays(); };
-$('tZones3d').onclick = (e) => { state.zones3d = !state.zones3d; e.target.classList.toggle('on', state.zones3d); texDirty = true; };
-$('tTorso').onclick = (e) => { needsRender = true; state.torso = !state.torso; e.target.classList.toggle('on', state.torso); };
+$('tZones').onclick = (e) => { state.zones2d = !state.zones2d; e.target.classList.toggle('on', state.zones2d); fcanvas.requestRenderAll(); };
+$('tGrid').onclick = (e) => { state.grid = !state.grid; e.target.classList.toggle('on', state.grid); fcanvas.requestRenderAll(); };
+$('tZones3d').onclick = (e) => { state.zones3d = !state.zones3d; e.target.classList.toggle('on', state.zones3d); for (const R of Object.values(REG)) R.texDirty = true; };
+$('tContext').onclick = (e) => { state.context = !state.context; e.target.classList.toggle('on', state.context); needsRender = true; };
 $('z2In').onclick = () => zoomBy(1.25); $('z2Out').onclick = () => zoomBy(0.8); $('z2Fit').onclick = () => fit2d();
-document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => goPreset(b.dataset.cam));
+document.querySelectorAll('#regions [data-region]').forEach(b => b.onclick = () => setRegion(b.dataset.region));
 
-// drag & drop anywhere
 let dragDepth = 0;
 window.addEventListener('dragenter', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { dragDepth++; document.body.classList.add('dragging'); e.preventDefault(); } });
 window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
@@ -1574,37 +1798,28 @@ window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging');
   const files = e.dataTransfer?.files; if (!files || !files.length) return;
-  let at = null;
-  const r = fcanvas.upperCanvasEl.getBoundingClientRect();
-  if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
-    const v = fcanvas.viewportTransform; at = { x: (e.clientX - r.left - v[4]) / v[0], y: (e.clientY - r.top - v[5]) / v[3] };
-  }
+  let at = null; const r = fcanvas.upperCanvasEl.getBoundingClientRect();
+  if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const v = fcanvas.viewportTransform; at = { x: (e.clientX - r.left - v[4]) / v[0], y: (e.clientY - r.top - v[5]) / v[3] }; }
   addFiles(files, at);
 });
-
-// keyboard
 window.addEventListener('keydown', (e) => {
   const tag = (e.target.tagName || '').toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-  if (e.code === 'Space') { spaceDown = true; }
+  if (e.code === 'Space') spaceDown = true;
   const a = active();
-  if (e.key >= '1' && e.key <= '5' && !e.metaKey && !e.ctrlKey) { goPreset(['front', 'outer', 'inner', 'rear', 'top'][+e.key - 1]); return; }
+  if (e.key >= '1' && e.key <= '5' && !e.metaKey && !e.ctrlKey) { const p = presetsFor(curR())[+e.key - 1]; if (p) goPreset(p.key); return; }
   if (e.key === 'Escape') { $('help').classList.remove('show'); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); return; }
   if (!a) return;
-  const nudge = (e.shiftKey ? 10 : 1) * PX_PER_CM / 10 / cmScale();
+  const nudge = (e.shiftKey ? 10 : 1) * PX_PER_CM / 10;
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeLayer(a); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
   else if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey) withActive(o => o.set('flipX', !o.flipX));
   else if (e.key === '[') withActive(o => o.sendBackwards());
   else if (e.key === ']') withActive(o => o.bringForward());
-  else if (e.key.startsWith('Arrow')) {
-    e.preventDefault();
-    withActive(o => { if (e.key === 'ArrowLeft') o.left -= nudge; if (e.key === 'ArrowRight') o.left += nudge; if (e.key === 'ArrowUp') o.top -= nudge; if (e.key === 'ArrowDown') o.top += nudge; });
-  }
+  else if (e.key.startsWith('Arrow')) { e.preventDefault(); withActive(o => { if (e.key === 'ArrowLeft') o.left -= nudge; if (e.key === 'ArrowRight') o.left += nudge; if (e.key === 'ArrowUp') o.top -= nudge; if (e.key === 'ArrowDown') o.top += nudge; }); }
 });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') spaceDown = false; });
 
-// phone tabs / menu / selection bar
 function setTab(t) {
   document.body.dataset.tab = t;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
@@ -1615,14 +1830,11 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(
 pip.onclick = () => setTab('3d');
 $('btnMore').onclick = (e) => { e.stopPropagation(); $('more').classList.toggle('open'); };
 document.addEventListener('click', (e) => { if (!e.target.closest('#more')) $('more').classList.remove('open'); else if (e.target.closest('button')) $('more').classList.remove('open'); });
-$('btnHelp2').onclick = () => $('help').classList.add('show');
 $('sEdit').onclick = () => { setTab('layers'); requestAnimationFrame(() => $('props').scrollIntoView({ block: 'start', behavior: 'smooth' })); };
 $('sFlip').onclick = () => withActive(a => a.set('flipX', !a.flipX));
 $('sDup').onclick = () => duplicate();
 $('sDel').onclick = () => { const a = active(); if (a) removeLayer(a); };
 MOBILE_MQ.addEventListener('change', () => placeRenderer());
-
-// layout
 const ro = new ResizeObserver(() => { resize2d(); resize3d(); });
 ro.observe(wrap2d); ro.observe(wrap3d); ro.observe(pip);
 
@@ -1630,22 +1842,22 @@ ro.observe(wrap2d); ro.observe(wrap3d); ro.observe(pip);
    Boot
    ===================================================================== */
 (async function boot() {
-  paintSkin();
-  refreshOverlays();
+  paintSkinTile(); setCapColours();
+  rebuildBody(true);
   setTab('map');
   resize2d(); resize3d();
-  goPreset('outer', true);
+  setRegion('leftArm', { instant: true });
   applySettingsUI();
   let restored = false;
   try {
     const saved = await idbGet('autosave');
-    if (saved && saved.layers) { await deserialize(saved); restored = saved.layers.length > 0 || !!saved.settings; }
+    if (saved && saved.layers) { await deserialize(saved); restored = true; }
   } catch (err) { console.warn('autosave unavailable', err); }
-  if (!restored) addStarters();
+  if (!restored) addStarters(REG.leftArm);
   refreshSkin(); syncUI();
   $('loading').remove();
   requestAnimationFrame(loop);
-  window.__planner = { makeLayer, syncUI, fcanvas, renderer, scene, camera, controls, goPreset, exportSheet, state, layers, mapTH, DW, DH, texCanvas, grid, uvmap, MODEL_CIRC };
+  window.__planner = { REG, state, BODY, setRegion, goPreset, presetsFor, makeLayer, syncUI, fcanvas, renderer, scene, camera, controls, exportSheet, layers, allLayers, rebuildBody, serialize, deserialize, addStarters, TP, AP };
 })();
 </script>
 </body>
