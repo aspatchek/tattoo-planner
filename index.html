@@ -112,8 +112,9 @@
   #regions [data-region=across].on{border-style:solid;border-color:var(--accent)}
   .banner{display:none;padding:8px 12px;background:#2a2418;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5}
   .banner em{display:block;color:var(--muted);font-style:normal}
+  .banner em.sml{display:none}
   body.across .banner{display:block}
-  body.across .maponly{display:none!important}
+  body.across .maponly,body.across #wrap3d .tip,body.across .hintx{display:none!important}
   body.across main{grid-template-columns:300px 1fr}
   body.across #pane2d{display:none}
   #acrossInfo{display:none;padding:22px;max-width:520px;line-height:1.5}
@@ -139,6 +140,9 @@
     header h1{font-size:14px;white-space:nowrap}
     header h1 small,.lgl,.tip,.bar .title{display:none}
     .sml{display:inline}
+    .banner em.lgl{display:none}
+    .banner em.sml{display:block}
+    .banner{font-size:12px;padding:6px 10px}
     .mob{display:inline-block}
     button{padding:8px 11px}
     .bar button{padding:7px 10px;font-size:13px}
@@ -233,7 +237,7 @@
         <div class="row maponly"><label title="Multiply: white vanishes into the skin (recommended). Normal: white knocked out to transparency, ink covers layers below.">Blend</label>
           <div class="seg" id="pBlend"><button data-v="multiply">Multiply</button><button data-v="source-over">Normal</button></div></div>
         <div class="row"><label>Rotation</label><input id="pAngle" type="range" min="-180" max="180" step="1"><span class="val" id="pAngleV"></span></div>
-        <div class="row"><label>Width (cm)</label><input id="pWidth" type="number" min="0.5" max="80" step="0.1"><span class="hint" id="pHeight" style="margin:0"></span></div>
+        <div class="row"><label>Width (in)</label><input id="pWidth" type="number" min="0.2" max="31.5" step="0.1"><span class="hint" id="pHeight" style="margin:0"></span></div>
         <div class="btns" style="margin-top:8px">
           <button id="pFlip" title="Mirror horizontally (H)">⇋ Flip H</button>
           <button id="pFlipV" title="Mirror vertically">⇵ Flip V</button>
@@ -256,10 +260,10 @@
       <div class="sec">
         <h2>Body <span class="sp"></span><button class="ghost" id="bodyReset" title="Back to the starting body for the chosen shape">Reset</button></h2>
         <div class="row"><label>Shape</label><span class="end">Masc.</span><input data-body="shape" type="range" min="0" max="100"><span class="end">Fem.</span></div>
-        <div class="row"><label title="Standing height. Longer bodies get longer maps; girths stay the same.">Height</label><input id="bHeight" type="number" min="140" max="210" step="1"><span class="hint" style="margin:0">cm</span><button id="heightAuto" class="ghost" title="Average height for the chosen shape">Auto</button></div>
+        <div class="row"><label title="Standing height. Longer bodies get longer maps; girths stay the same.">Height</label><input id="bHeight" type="number" min="55" max="83" step="0.5" style="width:56px"><span class="hint" id="bHeightFt" style="margin:0;white-space:nowrap">in</span><button id="heightAuto" class="ghost" title="Average height for the chosen shape">Auto</button></div>
         <div class="row"><label>Muscle</label><span class="end">Soft</span><input data-body="build" type="range" min="0" max="100"><span class="end">Strong</span></div>
         <div class="row"><label>Body fat</label><span class="end">Lean</span><input data-body="fat" type="range" min="0" max="100"><span class="end">Full</span></div>
-        <div class="row"><label title="Relaxed circumference around the middle of the upper arm. The 3D arms are resized to match.">Upper-arm circ.</label><input id="armCirc" type="number" min="20" max="50" step="0.5"><span class="hint" style="margin:0">cm</span><button id="armAuto" class="ghost" title="Use the size that matches the other body settings">Auto</button></div>
+        <div class="row"><label title="Relaxed circumference around the middle of the upper arm. The 3D arms are resized to match.">Upper-arm circ.</label><input id="armCirc" type="number" min="8" max="19.5" step="0.25"><span class="hint" style="margin:0">in</span><button id="armAuto" class="ghost" title="Use the size that matches the other body settings">Auto</button></div>
         <details class="morebody"><summary>More shape adjustments</summary>
           <div class="row"><label>Shoulders</label><span class="end">Narrow</span><input data-body="shoulders" type="range" min="0" max="100"><span class="end">Broad</span></div>
           <div class="row"><label>Chest / bust</label><span class="end">Small</span><input data-body="chest" type="range" min="0" max="100"><span class="end">Large</span></div>
@@ -271,7 +275,7 @@
           <div class="row"><label>Calves</label><span class="end">Slim</span><input data-body="calves" type="range" min="0" max="100"><span class="end">Full</span></div>
           <div class="row"><label>Leg length</label><span class="end">Short</span><input data-body="legLen" type="range" min="0" max="100"><span class="end">Long</span></div>
         </details>
-        <div class="hint">Set these to match the person getting tattooed. Measure their relaxed mid-bicep, and the arms are rebuilt to that size, so centimetres on the maps match their real skin.</div>
+        <div class="hint">Set these to match the person getting tattooed. Measure their relaxed mid-bicep, and the arms are rebuilt to that size, so inches on the maps match their real skin.</div>
       </div>
       <div class="sec">
         <h2>Tips</h2>
@@ -283,7 +287,7 @@
       <div class="bar">
         <span class="title" id="mapTitle">Skin map</span>
         <button id="tZones" class="on" title="Show anatomical zone guides">Zones</button>
-        <button id="tGrid" title="Centimetre grid">cm grid</button>
+        <button id="tGrid" title="Inch grid: a line every ½ inch, bolder every inch">Inch grid</button>
         <span class="sp"></span>
         <button class="icon" id="z2Out" title="Zoom out">−</button>
         <button class="icon" id="z2In" title="Zoom in">+</button>
@@ -311,8 +315,8 @@
         <button id="tContext" class="on" title="Show the rest of the body for context (parts that block the view fade out automatically)">Other parts</button>
         <button id="tZones3d" title="Paint the zone guides onto the 3D body">3D zones</button>
       </div>
-      <div id="acrossBanner" class="banner"><b>Across body parts:</b> these designs sit directly on the 3D body, so they can run over the shoulder, hip and other joints. <span class="lgl">Drag a design to move it · wheel over it to resize · Shift+wheel to rotate · drag anywhere else to turn the view.</span><span class="sml">Drag a design to move it · drag elsewhere to turn the view · size and rotation are under Layers.</span>
-        <em>They can't wrap all the way round an arm or leg the way designs on the arm and leg tabs can, so use those tabs for bands and sleeves.</em></div>
+      <div id="acrossBanner" class="banner"><b>Across body parts:</b> <span class="lgl">these designs sit directly on the 3D body, so they can run over the shoulder, hip and other joints. </span><span class="sml">designs sit right on the 3D body and can run across joints. </span><span class="lgl">Drag a design to move it · wheel over it to resize · Shift+wheel to rotate · drag anywhere else to turn the view.</span><span class="sml">Drag a design to move it; drag elsewhere to turn the view.</span>
+        <em class="lgl">They can't wrap all the way round an arm or leg the way designs on the arm and leg tabs can, so use those tabs for bands and sleeves.</em><em class="sml">Can't wrap all the way round an arm or leg: use the arm and leg tabs for bands and sleeves.</em></div>
       <div id="wrap3d"><div class="tip">Left-drag orbit · right-drag pan · wheel zoom · click a body part to edit its map</div></div>
     </section>
   </main>
@@ -324,13 +328,13 @@
   <ul>
     <li><b>Pick a body area</b> with the tabs under the header: Left arm, Right arm, Chest &amp; stomach, Back (down to and including the buttocks), Left leg or Right leg. Each area has its own flat skin map and its own layers. You can also click a body part in the 3D view.</li>
     <li><b>Add your references</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. They go into the area you're looking at.</li>
-    <li>Each <b>skin map</b> is that area's skin peeled off and laid flat, in real centimetres. A 10 cm design on the grid is about 10 cm on the body. The 3D view shows how it wraps.</li>
+    <li>Each <b>skin map</b> is that area's skin peeled off and laid flat at its real size. A 4 inch design on the inch grid is about 4 inches on the body. The 3D view shows how it wraps.</li>
     <li><b>Arm maps</b> run from the top of the shoulder to the knuckles: inner bicep, front, outer arm and deltoid, then tricep, with the forearm, wrist and back of the hand below. The left and right edges are the seam along the inner-back armpit crease and the palm side of the forearm; a design crossing the seam is clipped there. The five strips under the hand are the thumb and fingers, knuckle side up, so lettering placed across them reads along the knuckles.</li>
     <li><b>Leg maps</b> run from the hip to the toes: inner thigh, front, outer and back of the thigh, knee, shin and calf, then round the heel onto the top of the foot. The five strips under the foot are the toes, top side up. The shaded band at the top sits inside the hip and can't be seen.</li>
     <li><b>Chest &amp; stomach map</b>: the front plus both sides, so rib pieces stay whole. <b>Back map</b>: shoulder blades, spine, lower back and back of the neck. The two meet at side seams running under the arms. Shaded areas on the torso maps are hidden under the arms.</li>
-    <li><b>Designs flow over seams and joints.</b> A design that runs off the edge of an arm or leg map carries on from the opposite edge, and one that crosses a side seam carries on onto the other torso map. One that runs into the shaded (hidden) part of a map at the shoulder, hip, knuckles or toe line carries on onto the neighbouring map. The carried-over part shows faintly on the other map; edit it on its home map. <b>Move to</b> sends a design to another area.</li>
+    <li><b>Designs flow over seams.</b> A design that runs off the edge of an arm or leg map carries on from the opposite edge, and one that crosses a side seam carries on onto the other torso map. Ink on the back of the hand or the top of the foot that runs past the knuckles or toe line carries on onto the fingers or toes. The carried-over part shows faintly; edit it where it was placed. At the shoulder and hip a design stops where the map is shaded: use <b>Across body parts</b> for pieces that run over those joints. <b>Move to</b> sends a design to another area.</li>
     <li><b>Across body parts</b> (the last tab) is for pieces that run across a joint, like a shoulder piece flowing onto the chest and back, or a hip piece running onto the thigh. Designs there are placed straight onto the 3D body instead of a flat map. Drag a design on the 3D view to move it; it's laid on the skin as seen from your current viewing angle. Wheel over it resizes, Shift+wheel rotates. To bring a design over from an arm, leg or torso tab, select it and use <b>Move to</b>: it keeps its spot, size and rotation. These designs can't wrap all the way round an arm or leg, so keep bands and sleeves on the normal tabs.</li>
-    <li><b>Body</b> settings change the 3D model: shape, height, muscle, body fat and the upper-arm measurement, plus shoulders, chest/bust, waist, belly, hips, glutes, thighs, calves and leg length under <i>More shape adjustments</i>. Designs keep their size in cm when the body changes.</li>
+    <li><b>Body</b> settings change the 3D model: shape, height, muscle, body fat and the upper-arm measurement, plus shoulders, chest/bust, waist, belly, hips, glutes, thighs, calves and leg length under <i>More shape adjustments</i>. Designs keep their real size when the body changes.</li>
     <li><b>Ink weight</b> previews packed black against lighter shading. <b>Paper cutout</b> removes the paper colour. <b>Blend: Multiply</b> lets white vanish; <b>Normal</b> knocks white out so ink covers the layers below.</li>
     <li><b>Export artist sheet</b> makes one PNG with 3D views, the flat map and a size list for every area that has designs.</li>
     <li>Your layout autosaves in this browser. Use <b>Save</b> and <b>Open</b> to move it between devices.</li>
@@ -344,7 +348,7 @@
   <h3>Shortcuts</h3>
   <ul>
     <li><kbd>Del</kbd>/<kbd>Backspace</kbd> delete · <kbd>Ctrl/Cmd</kbd>+<kbd>D</kbd> duplicate · <kbd>H</kbd> flip · <kbd>[</kbd>/<kbd>]</kbd> send back / bring forward</li>
-    <li>Arrow keys nudge 1 mm (<kbd>Shift</kbd> = 1 cm) · <kbd>Shift</kbd> while rotating snaps to 15°</li>
+    <li>Arrow keys nudge 1/16 in (<kbd>Shift</kbd> = ½ in) · <kbd>Shift</kbd> while rotating snaps to 15°</li>
     <li><kbd>0</kbd> whole body · <kbd>1</kbd>–<kbd>7</kbd> camera presets for the current area</li>
   </ul>
   <div style="text-align:right;margin-top:10px"><button class="primary" id="helpClose">Got it</button></div>
@@ -387,6 +391,11 @@ const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width
 const $ = (id) => document.getElementById(id);
 const PX_PER_CM = 40;               // design units: 40 px = 1 cm of real skin on every map
 const pxToCm = px => px / PX_PER_CM;
+// everything inside works in cm (saved files too); sizes are shown and typed in inches
+const CM_PER_IN = 2.54, PX_PER_IN = PX_PER_CM * CM_PER_IN;
+const inch = (cm, d = 1) => (cm / CM_PER_IN).toFixed(d);
+const sizeIn = (wcm, hcm) => `${inch(wcm)} × ${inch(hcm)} in`;
+const feetIn = (cm) => { const t = Math.round(cm / CM_PER_IN); return `${Math.floor(t / 12)}′${t % 12}″`; };
 
 const state = {
   skin: '#d9a77f', skinDetail: 0.45, zones2d: true, grid: false, zones3d: false, context: true,
@@ -480,6 +489,7 @@ function buildArmGrid() {
   const rM0 = armRadius(180, 0);
   buildCenterline(GAP + rM0);
   const J = new THREE.Vector3(6.5 * AP.g, 6.5 * AP.g, 0);
+  ARM_J.x = J.x; ARM_J.y = J.y;
   const M = new THREE.Matrix4().makeTranslation(J.x, J.y, J.z).multiply(new THREE.Matrix4().makeRotationZ(ABDUCT)).multiply(new THREE.Matrix4().makeTranslation(-J.x, -J.y, -J.z));
   const MR = new THREE.Matrix4().makeRotationZ(ABDUCT);
   const P = new Float32Array((NI + 1) * (NJ + 1) * 3), rowH = new Float32Array(NJ + 1);
@@ -930,7 +940,7 @@ function applyTubeRegion(R, tube, uv, mirror, o) {
   const sl = R.map(SEAM - 0.01, o.seamH), sr = R.map(SEAM - 359.99, o.seamH);
   R.seams = [{ x: Math.min(sl.x, sr.x) - 16, y: sl.y, rot: -Math.PI / 2, text: o.seamText }, { x: Math.max(sl.x, sr.x) + 16, y: sr.y, rot: Math.PI / 2, text: o.seamText }];
   R.drop = R.map(...o.drop);
-  R.hiddenPath = hiddenPathFor(R, (x, y, z) => (insideTorso(x, y, z) ? 1 : 0));
+  R.hiddenPath = hiddenPathFor(R, (x, y, z) => (torsoCovers(x, y, z) ? 1 : 0));
   computeEdges(R);
 }
 function applyArmRegion(R, arm, uv, mirror) {
@@ -955,6 +965,151 @@ function insideTorso(x, y, z) {
   const [a, b, n, zc] = torsoShape(yn), dx = x - TP.xmid, dz = z - zc;
   const d = torsoBump(Math.atan2(dx, dz) / D2R, yn) - 0.3;
   return Math.pow(Math.abs(dx) / (a + d), n) + Math.pow(Math.abs(dz) / (b + d), n) < 1;
+}
+// is a point on an arm or leg hidden by the torso, including the blend that runs from the torso onto the shoulder?
+function torsoCovers(x, y, z) {
+  if (insideTorso(x, y, z)) return true;
+  const k = filletK(y); if (k < 0.05) return false;
+  const da = armDist(x, y, z) + FILLET_EPS; if (da >= k) return false;
+  return smin(torsoDist(x, y, z), da, k) < -0.08;
+}
+
+/* ---- shoulder blend ----
+   The arm and the torso are separate tubes, so where they meet they cut into each other along a sharp crease
+   (the "doll joint" look). The torso skin near the arm is lifted onto a smooth blend of the two shapes
+   (a smooth minimum of their distances), so the chest, back and trapezius flow onto the deltoid instead.
+   The blend is zero round the armpit, so the arm still hangs free of the ribs, and widest over the top of the shoulder.
+   The torso does all of the lifting, so its map owns the blended skin and the arm map keeps the deltoid. */
+const ARM_J = { x: 0, y: 0 };          // abduction pivot of the current arm (set by buildArmGrid)
+const FILLET_EPS = 0.12;               // the blend tucks this far under the arm skin, so the two meshes never fight
+const FILLET_K = 5.5;                  // blend radius over the top of the shoulder, cm
+const FILLET_THROUGH = 1.5;            // a lift that went further than this through the arm and ended just under its skin is "far"
+const filletK = (y) => FILLET_K * smooth(5, 11, y);   // none round the armpit itself, where the arm overhangs the ribs and the body has its armpit folds anyway
+const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k / 4; };
+// signed distance (≈ cm, + outside) to the upper part of the left arm, before abduction ("arm space": pivot at the origin)
+function armDistLocal(x, y, z) {
+  let h, rho, u;
+  if (y < 0) {                                  // straight upper arm below the armpit
+    h = -y / AP.len; if (h > 15) return 99;
+    rho = centerAt(h).x; u = x - rho;
+  } else {
+    const phi = Math.atan2(y, x);
+    if (phi <= PHI_MAX) {                       // over the shoulder cap: rings swing round the pivot
+      h = -R_REF * phi; rho = GAP + armRadius(180, h); u = x * Math.cos(phi) + y * Math.sin(phi) - rho;
+    } else {                                    // past the inner end of the cap (towards the neck)
+      const c = Math.cos(PHI_MAX), s = Math.sin(PHI_MAX), off = -x * s + y * c;
+      h = -R_REF * PHI_MAX; rho = GAP + armRadius(180, h); u = x * c + y * s - rho;
+      const rad = Math.hypot(u, z), r = armRadius(Math.atan2(z, u) / D2R, h);
+      return rad <= r ? off : Math.hypot(rad - r, off);
+    }
+  }
+  return Math.hypot(u, z) - armRadius(Math.atan2(z, u) / D2R, h);
+}
+function armDistSide(x, y, z, side) {   // body space; side 0 = left arm, 1 = right arm (its mirror image)
+  const c = Math.cos(ABDUCT), s = Math.sin(ABDUCT), J = ARM_J, dx = (side ? 2 * TP.xmid - x : x) - J.x, dy = y - J.y;
+  return armDistLocal(J.x + c * dx + s * dy, J.y - s * dx + c * dy, z);   // undo the abduction
+}
+const armDist = (x, y, z) => armDistSide(x, y, z, x > TP.xmid ? 0 : 1);   // the arm on that side of the body
+function torsoField(x, y, z) {   // radial distance outside the torso surface at this height (− inside)
+  const yn = y / TP.len, [a, b, n, zc] = torsoShape(yn), dx = x - TP.xmid, dz = z - zc;
+  const d = torsoBump(Math.atan2(dx, dz) / D2R, yn);
+  const F = Math.pow(Math.pow(Math.abs(dx) / (a + d), n) + Math.pow(Math.abs(dz) / (b + d), n), 1 / n);
+  return F < 1e-6 ? -a : Math.hypot(dx, dz) * (1 - 1 / F);
+}
+function torsoDist(x, y, z) {   // ≈ true distance: the radial one divided by its gradient (the top of the shoulder slopes)
+  const e = 0.05, f = torsoField(x, y, z);
+  const gx = torsoField(x + e, y, z) - torsoField(x - e, y, z), gy = torsoField(x, y + e, z) - torsoField(x, y - e, z), gz = torsoField(x, y, z + e) - torsoField(x, y, z - e);
+  return f / Math.max(0.3, Math.hypot(gx, gy, gz) / (2 * e));
+}
+// How far to lift a torso point along a direction n so it lands on the blend: [lift, far, entry]
+// (lift 0 = leave it where it is; far = it went a long way through the arm and ended just under its skin;
+// entry = where the ray first went into the arm, for a point that started outside it).
+// The lift is the first point along n that is outside the arm and on the blend. A ray that runs into the arm carries on
+// through it, so torso skin just under the arm comes out and covers the arm's side of the blend too (no gaps or steps where
+// the two meet). Rays that find no blend within reach leave the point alone: far from the arm, or deep under it.
+function filletLift(x, y, z, nx, ny, nz) {
+  // a point moves at most about the blend radius where it starts, so points low on the shoulder (where the blend fades out)
+  // can't be carried up and across the arm by rays heading into the full blend above
+  const K = FILLET_K, k0 = filletK(y), tMax = Math.min(K + 1, 1.2 * k0 + 0.5); if (k0 < 0.05) return [0, false, 0];
+  const side = x > TP.xmid ? 0 : 1, dA = (t) => armDistSide(x + nx * t, y + ny * t, z + nz * t, side) + FILLET_EPS;
+  const a0 = dA(0); if (a0 >= K) return [0, false, 0];
+  let t = 0, entry = -1, inArm = 0;
+  for (let it = 0; it < 150 && t <= tMax; it++) {   // sphere-trace along the normal (the blend radius is taken where the ray is)
+    const da = dA(t), k = filletK(y + ny * t);
+    if (da <= 0) { if (entry < 0 && a0 > 0) entry = t; const st = Math.max(0.03, -da); inArm += st; t += st; continue; }
+    const F = k < 0.05 ? Math.min(t, da) : smin(t, da, k);
+    if (F >= -0.004) return [t, inArm > FILLET_THROUGH && da < 2 * FILLET_EPS, Math.max(entry, 0)];
+    t += Math.max(0.015, Math.min(-F, da));
+  }
+  const t0 = Math.max(entry, 0);   // started outside but never got clear of the arm: stop where it went in (hidden)
+  return [t0, false, t0];
+}
+// The lift for every torso grid point near the shoulders, on a ring of columns all the way round the body (both maps read it).
+// Each point lifts along a blurred normal: round the torso's tight front and back corners at the side of the shoulder, its
+// own normal swings from "out over the arm" to "straight into it" within a column or two, and the blurred one sweeps
+// through that range gradually, so the lifted skin follows the blend right to where it meets the arm.
+let TORSO_LIFT = null;
+function buildTorsoLift() {
+  const NP = Math.round(360 / PSI_STEP), BI = 3, BJ = 2;
+  // rows whose points may move: from the top of the torso (row 0) down to where the blend has died away
+  const j0 = 0; let j1 = NTJ; while (j1 > j0 && filletK(tRowY(j1) * TP.len + 2 * FILLET_K) < 0.05) j1--;
+  const ja = Math.max(0, j0 - BJ - 1), jb = Math.min(NTJ, j1 + BJ + 1), nr = jb - ja + 1, v = new THREE.Vector3();
+  const P = new Float32Array(nr * NP * 3), N = new Float32Array(nr * NP * 3), d = new Float32Array((j1 - j0 + 1) * NP * 3);
+  const T = new Float32Array((j1 - j0 + 1) * NP), far = new Uint8Array((j1 - j0 + 1) * NP), ent = new Float32Array((j1 - j0 + 1) * NP);
+  const at = (j, i) => (clamp(j, ja, jb) - ja) * NP + ((i % NP) + NP) % NP;
+  for (let j = ja; j <= jb; j++) for (let i = 0; i < NP; i++) { torsoPoint(-180 + i * PSI_STEP, tRowY(j), v); const q = at(j, i) * 3; P[q] = v.x; P[q + 1] = v.y; P[q + 2] = v.z; }
+  for (let j = ja; j <= jb; j++) for (let i = 0; i < NP; i++) {
+    const a = at(j, i + 1) * 3, b = at(j, i - 1) * 3, c = at(j + 1, i) * 3, e = at(j - 1, i) * 3;
+    const ti = [P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]], tj = [P[c] - P[e], P[c + 1] - P[e + 1], P[c + 2] - P[e + 2]];
+    let nx = tj[1] * ti[2] - tj[2] * ti[1], ny = tj[2] * ti[0] - tj[0] * ti[2], nz = tj[0] * ti[1] - tj[1] * ti[0];
+    const l = Math.hypot(nx, ny, nz) || 1, q = at(j, i) * 3; N[q] = nx / l; N[q + 1] = ny / l; N[q + 2] = nz / l;
+  }
+  for (let j = j0; j <= j1; j++) for (let i = 0; i < NP; i++) {
+    const q = at(j, i) * 3, x = P[q], y = P[q + 1], z = P[q + 2];
+    if (armDist(x, y, z) + FILLET_EPS >= FILLET_K) continue;   // nowhere near an arm
+    let nx = 0, ny = 0, nz = 0;
+    for (let dj = -BJ; dj <= BJ; dj++) for (let di = -BI; di <= BI; di++) { const w = (BJ + 1 - Math.abs(dj)) * (BI + 1 - Math.abs(di)), r = at(j + dj, i + di) * 3; nx += w * N[r]; ny += w * N[r + 1]; nz += w * N[r + 2]; }
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    const [t, isFar, entry] = filletLift(x, y, z, nx, ny, nz), s = ((j - j0) * NP + i) * 3;
+    d[s] = nx * t; d[s + 1] = ny * t; d[s + 2] = nz * t; T[s / 3] = t; far[s / 3] = isFar ? 1 : 0; ent[s / 3] = entry;
+  }
+  // A far lift (a long way through the arm, ending just under its skin) is right where it carries on from its neighbours,
+  // as over the top of the shoulder, where the skin slides out over the deltoid row by row. Elsewhere (where the arm is
+  // thin, rays come out on its far side) it would drag the torso skin right across the arm. So a far lift is kept only if
+  // it links up, by steps of under 1.5 cm, with ordinary lifts; any other stays under the arm, where its ray went in.
+  const nA = (j1 - j0 + 1) * NP, keep = new Uint8Array(nA), queue = [];
+  for (let a = 0; a < nA; a++) if (T[a] > 0 && !far[a]) { keep[a] = 1; queue.push(a); }
+  while (queue.length) {
+    const a = queue.pop(), j = Math.floor(a / NP) + j0, i = a % NP;
+    for (const [dj, di] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const jj = j + dj; if (jj < j0 || jj > j1) continue;
+      const b = (jj - j0) * NP + ((i + di) % NP + NP) % NP;
+      if (!keep[b] && far[b] && Math.abs(T[a] - T[b]) < 1.5) { keep[b] = 1; queue.push(b); }
+    }
+  }
+  for (let a = 0; a < nA; a++) if (far[a] && !keep[a]) { const f = ent[a] / T[a]; d[a * 3] *= f; d[a * 3 + 1] *= f; d[a * 3 + 2] *= f; }
+  // even out small row-to-row differences along the edge of the blend (each point lands on its own, so neighbouring rows can
+  // reach a little further or less far over the arm, which shows as tiny notches along the join)
+  const vis = new Uint8Array(nA);   // only lifts that end on visible blend are evened out (mixing in hidden ones dents the blend)
+  for (let j = j0; j <= j1; j++) for (let i = 0; i < NP; i++) {
+    const a = (j - j0) * NP + i, q = at(j, i) * 3;
+    vis[a] = (d[a * 3] || d[a * 3 + 1] || d[a * 3 + 2]) && armDist(P[q] + d[a * 3], P[q + 1] + d[a * 3 + 1], P[q + 2] + d[a * 3 + 2]) > 0.02 ? 1 : 0;
+  }
+  for (let pass = 0; pass < 3; pass++) {
+    const nd = d.slice();
+    for (let j = j0; j <= j1; j++) for (let i = 0; i < NP; i++) {
+      const a = (j - j0) * NP + i; if (!vis[a]) continue;
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (const [dj, di] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const jj = j + dj; if (jj < j0 || jj > j1) continue;
+        const b = (jj - j0) * NP + ((i + di) % NP + NP) % NP; if (!vis[b]) continue;
+        sx += d[b * 3]; sy += d[b * 3 + 1]; sz += d[b * 3 + 2]; n++;
+      }
+      if (n) { nd[a * 3] = 0.5 * d[a * 3] + 0.5 * sx / n; nd[a * 3 + 1] = 0.5 * d[a * 3 + 1] + 0.5 * sy / n; nd[a * 3 + 2] = 0.5 * d[a * 3 + 2] + 0.5 * sz / n; }
+    }
+    d.set(nd);
+  }
+  return { NP, j0, j1, d };
 }
 
 /* ---- torso regions ---- */
@@ -1023,6 +1178,13 @@ function applyTorsoRegion(R, arm, leg) {
   for (let j = 0; j <= NR; j++) for (let k = 0; k < ext; k++) {
     torsoPoint(pn.psi0 + (k - 1) * PSI_STEP, tRowY(j), v); const q = (j * ext + k) * 3; E[q] = v.x; E[q + 1] = v.y; E[q + 2] = v.z;
   }
+  { // lift the skin near the arms onto the shoulder blend (worked out once for the whole ring, so both maps agree at the side seams)
+    const L = TORSO_LIFT, NP = L.NP;
+    for (let j = L.j0; j <= L.j1; j++) for (let k = 0; k < ext; k++) {
+      const i = ((Math.round((pn.psi0 + (k - 1) * PSI_STEP + 180) / PSI_STEP) % NP) + NP) % NP, s = ((j - L.j0) * NP + i) * 3, q = (j * ext + k) * 3;
+      E[q] += L.d[s]; E[q + 1] += L.d[s + 1]; E[q + 2] += L.d[s + 2];
+    }
+  }
   const n = (NC + 1) * (NR + 1), P = new Float32Array(n * 3), N = new Float32Array(n * 3);
   const g = (k, j) => { j = clamp(j, 0, NR); const q = (j * ext + k) * 3; return [E[q], E[q + 1], E[q + 2]]; };
   for (let j = 0; j <= NR; j++) for (let i = 0; i <= NC; i++) {
@@ -1031,7 +1193,19 @@ function applyTorsoRegion(R, arm, leg) {
     const a = g(k + 1, j), b = g(k - 1, j), cc = g(k, j + 1), d = g(k, j - 1);
     const ti = [a[0] - b[0], a[1] - b[1], a[2] - b[2]], tj = [cc[0] - d[0], cc[1] - d[1], cc[2] - d[2]];
     let nx = tj[1] * ti[2] - tj[2] * ti[1], ny = tj[2] * ti[0] - tj[0] * ti[2], nz = tj[0] * ti[1] - tj[1] * ti[0];
-    const L = Math.hypot(nx, ny, nz) || 1; N[q] = nx / L; N[q + 1] = ny / L; N[q + 2] = nz / L;
+    let L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+    // where the shoulder blend meets the arm it lies almost flat along the arm skin: shade it with the arm's normal there,
+    // so the small steps the grid leaves along the join don't catch the light
+    if (c[1] > 3 && filletK(c[1]) > 0.05) {
+      const da = armDist(c[0], c[1], c[2]);
+      if (da > -0.3 && da < 0.5) {
+        const e = 0.04, gx = armDist(c[0] + e, c[1], c[2]) - armDist(c[0] - e, c[1], c[2]), gy = armDist(c[0], c[1] + e, c[2]) - armDist(c[0], c[1] - e, c[2]), gz = armDist(c[0], c[1], c[2] + e) - armDist(c[0], c[1], c[2] - e);
+        const gl = Math.hypot(gx, gy, gz) || 1, w = smooth(0.5, 0, da);
+        nx = (1 - w) * nx + w * gx / gl; ny = (1 - w) * ny + w * gy / gl; nz = (1 - w) * nz + w * gz / gl;
+        L = Math.hypot(nx, ny, nz) || 1; nx /= L; ny /= L; nz /= L;
+      }
+    }
+    N[q] = nx; N[q + 1] = ny; N[q + 2] = nz;
   }
   const ic = Math.round((pn.center - pn.psi0) / PSI_STEP), jRef = Math.round((TOR_TOP - T_REF_Y) / (TOR_TOP - TOR_BOT) * NTJ);
   const { U, V } = unwrapGrid(P, NC, NR, ic, jRef);
@@ -1048,7 +1222,8 @@ function applyTorsoRegion(R, arm, leg) {
   R.drop = R.map(pn.center, -12);
   // shade the parts of this map that sit under an arm or inside the top of a leg (hidden in 3D)
   const xm = (x) => 2 * TP.xmid - x;   // codes: 1 left arm · 2 right arm · 3 left leg · 4 right leg
-  R.hiddenPath = hiddenPathFor(R, (x, y, z) => insideTube(arm, armRadius, x, y, z) ? 1 : insideTube(arm, armRadius, xm(x), y, z) ? 2 : insideTube(leg, legRadius, x, y, z) ? 3 : insideTube(leg, legRadius, xm(x), y, z) ? 4 : 0);
+  // (armDist also catches the lifted skin that tucks just under the deltoid at the edge of the shoulder blend)
+  R.hiddenPath = hiddenPathFor(R, (x, y, z) => insideTube(arm, armRadius, x, y, z) ? 1 : insideTube(arm, armRadius, xm(x), y, z) ? 2 : insideTube(leg, legRadius, x, y, z) ? 3 : insideTube(leg, legRadius, xm(x), y, z) ? 4 : armDist(x, y, z) < -0.06 ? (x > TP.xmid ? 1 : 2) : 0);
   computeEdges(R);
 }
 
@@ -1056,8 +1231,8 @@ function applyTorsoRegion(R, arm, leg) {
    1. Seams inside a map (arm / leg inner-back seam): a design crossing one edge is also drawn past the other edge.
    2. Chest ↔ back side seams: a design crossing a side seam is also drawn on the other torso map.
    Both are drawn in ~1.2 cm bands, each with its own offset, so they stay aligned where a limb narrows.
-   3. Joints (shoulder, hip, knuckles, toe line): ink that runs into the hidden part of one map is carried in 3D
-      onto the nearest visible skin of the neighbouring map ("spill"). */
+   3. Knuckles and toe line: ink on the back of the hand / top of the foot carries on onto the base of each finger / toe
+      ("spill"). The shoulder and hip don't carry ink over; the "Across body parts" tab is for pieces that cross them. */
 function computeEdges(R) {
   const NC = R.NC, NR = R.NR, k = (i, j) => j * (NC + 1) + i;
   const E = R.edge = { XL: new Float32Array(NR + 1), XR: new Float32Array(NR + 1), Y: new Float32Array(NR + 1) };
@@ -1158,40 +1333,6 @@ function finishSpill(A, B, rect, coarse, CS) {
   const canvas = mkCanvas(nx, ny);
   return { A: A.key, B: B.key, x0: rect.x0, y0: rect.y0, nx, ny, step: FS, C, src: { x0: sx0 - 30, y0: sy0 - 30, x1: sx1 + 30, y1: sy1 + 30 }, canvas, ctx: canvas.getContext('2d'), dirty: true, any: false };
 }
-// joint spill: visible skin on B near the hidden part of A takes A's ink from there
-function buildJointSpill(A, B, code) {
-  const DMAX = 3.5, CELL = 1.6, PA = A.P, hA = A.hid, hash = makeHash(CELL);
-  let cnt = 0; const bb = { x0: Infinity, y0: Infinity, z0: Infinity, x1: -Infinity, y1: -Infinity, z1: -Infinity };
-  for (let q = 0; q < hA.length; q++) if (hA[q] === code) {
-    const x = PA[q * 3], y = PA[q * 3 + 1], z = PA[q * 3 + 2]; hash.add(x, y, z, q); cnt++;
-    bb.x0 = Math.min(bb.x0, x); bb.x1 = Math.max(bb.x1, x); bb.y0 = Math.min(bb.y0, y); bb.y1 = Math.max(bb.y1, y); bb.z0 = Math.min(bb.z0, z); bb.z1 = Math.max(bb.z1, z);
-  }
-  if (!cnt) return null;
-  const nearest = (x, y, z) => {   // up to three nearest hidden vertices, inverse-distance weighted → A map coordinates
-    const best = [[Infinity, -1], [Infinity, -1], [Infinity, -1]];
-    hash.near(x, y, z, (q) => { const d = Math.hypot(PA[q * 3] - x, PA[q * 3 + 1] - y, PA[q * 3 + 2] - z); if (d < best[2][0]) { best[2] = [d, q]; best.sort((a, b) => a[0] - b[0]); } });
-    if (best[0][0] > DMAX) return null;
-    let wx = 0, wy = 0, w = 0; for (const [d, q] of best) if (q >= 0 && d <= DMAX) { const ww = 1 / (d + 0.15); wx += ww * A.X[q]; wy += ww * A.Y[q]; w += ww; }
-    return [wx / w, wy / w];
-  };
-  const PB = B.P, hB = B.hid, rect = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
-  for (let q = 0; q < hB.length; q++) {
-    if (hB[q]) continue;
-    const x = PB[q * 3], y = PB[q * 3 + 1], z = PB[q * 3 + 2];
-    if (x < bb.x0 - DMAX || x > bb.x1 + DMAX || y < bb.y0 - DMAX || y > bb.y1 + DMAX || z < bb.z0 - DMAX || z > bb.z1 + DMAX) continue;
-    if (!nearest(x, y, z)) continue;
-    rect.x0 = Math.min(rect.x0, B.X[q]); rect.x1 = Math.max(rect.x1, B.X[q]); rect.y0 = Math.min(rect.y0, B.Y[q]); rect.y1 = Math.max(rect.y1, B.Y[q]);
-  }
-  if (rect.x0 === Infinity) return null;
-  rect.x0 -= 24; rect.y0 -= 24; rect.x1 += 24; rect.y1 += 24;
-  const CS = 12, inv = rasterInverse([{ X: B.X, Y: B.Y, P: B.P, NC: B.NC, NR: B.NR, hid: B.hid }], rect, CS);
-  const coarse = { nx: inv.nx, ny: inv.ny, cx: new Float32Array(inv.nx * inv.ny).fill(NaN), cy: new Float32Array(inv.nx * inv.ny).fill(NaN) };
-  for (let t = 0; t < inv.nx * inv.ny; t++) {
-    if (!inv.vis[t] || inv.P3[t * 3] !== inv.P3[t * 3]) continue;
-    const r = nearest(inv.P3[t * 3], inv.P3[t * 3 + 1], inv.P3[t * 3 + 2]); if (r) { coarse.cx[t] = r[0]; coarse.cy[t] = r[1]; }
-  }
-  return finishSpill(A, B, rect, coarse, CS);
-}
 // knuckles / toe line: the base of each finger or toe continues the back of the hand / top of the foot
 function buildDigitSpill(R, NRmain) {
   const k = (i, j) => j * (NI + 1) + i, P = R.P, cen = (j) => { const c = [0, 0, 0]; for (let i = 0; i < NI; i++) for (let d = 0; d < 3; d++) c[d] += P[k(i, j) * 3 + d] / NI; return c; };
@@ -1228,13 +1369,11 @@ function mirrorSpill(rec) {
   return { A: A2.key, B: B2.key, x0: mirrorX(B1, rec.x0 + (nx - 1) * rec.step), y0: rec.y0, nx, ny, step: rec.step, C,
     src: { x0: mirrorX(A1, rec.src.x1), y0: rec.src.y0, x1: mirrorX(A1, rec.src.x0), y1: rec.src.y1 }, canvas, ctx: canvas.getContext('2d'), dirty: true, any: false };
 }
+// only the knuckles and the toe line carry ink over: the shoulder and hip don't (a design that runs into the shaded
+// part there just stops; pieces meant to run over those joints belong on the "Across body parts" tab)
 function buildSpills() {
   SPILLS.length = 0;
   const add = (r) => { if (r) { SPILLS.push(r); const m = mirrorSpill(r); if (m) SPILLS.push(m); } };
-  for (const P of [REG.front, REG.back]) {
-    add(buildJointSpill(REG.leftArm, P, 1)); add(buildJointSpill(P, REG.leftArm, 1));
-    add(buildJointSpill(REG.leftLeg, P, 1)); add(buildJointSpill(P, REG.leftLeg, 3));
-  }
   add(buildDigitSpill(REG.leftArm, NJ)); add(buildDigitSpill(REG.leftLeg, NL));
 }
 function refreshSpill(rec) {
@@ -1272,10 +1411,9 @@ function drawIncoming(ctx, R, alpha) {
     ctx.restore();
   }
 }
-// which other maps must refresh when this one changes
+// which other maps must refresh when this one changes (only the two torso maps share ink, over the side seams)
 function neighboursOf(R) {
-  if (R.kind === 'torso') return [R.panel === 'front' ? REG.back : REG.front, REG.leftArm, REG.rightArm, REG.leftLeg, REG.rightLeg];
-  return [REG.front, REG.back];
+  return R.kind === 'torso' ? [R.panel === 'front' ? REG.back : REG.front] : [];
 }
 function contentChanged(R) {
   for (const rec of SPILLS) if (rec.A === R.key) rec.dirty = true;
@@ -1316,6 +1454,7 @@ function buildBody() {
   const luv = unwrapGrid(leg.P, NI, NL, NI / 2, jL);
   applyLegRegion(REG.leftLeg, leg, luv, false);
   applyLegRegion(REG.rightLeg, leg, luv, true);
+  TORSO_LIFT = buildTorsoLift();
   applyTorsoRegion(REG.front, arm, leg);
   applyTorsoRegion(REG.back, arm, leg);
   return arm;
@@ -1372,9 +1511,9 @@ function drawOverlay(ctx, R, mode) {
   }
   if (screen && state.grid) {
     ctx.save(); ctx.clip(R.outlinePath);
-    const step = PX_PER_CM, c = { x: R.frame.AX, y: R.frame.AY };
-    for (let n = -90; n <= 90; n++) {
-      const major = n % 5 === 0;
+    const step = PX_PER_IN / 2, c = { x: R.frame.AX, y: R.frame.AY };   // ½ inch lines, bolder every inch
+    for (let n = -80; n <= 80; n++) {
+      const major = n % 2 === 0;
       ctx.strokeStyle = major ? 'rgba(20,30,60,0.32)' : 'rgba(20,30,60,0.13)'; ctx.lineWidth = major ? 2.2 : 1.2;
       const x = (R.flip ? R.DW - c.x : c.x) + n * step, y = c.y + n * step;
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, R.DH); ctx.stroke();
@@ -1974,7 +2113,7 @@ function rebuildMeshes() {
 /* ---- camera presets per body area (directions point from target to camera) ---- */
 const ACROSS = { key: 'across', kind: 'across', label: 'Across body parts' };
 let WHOLE = { target: new THREE.Vector3(), size: new THREE.Vector3(60, 160, 30) };
-const WHOLE_P = { key: 'whole', label: 'Whole body', dir: [0.22, 0.08, 1], whole: true };
+const WHOLE_P = { key: 'whole', label: 'Whole body', dir: [0.22, 0.08, 1], whole: true };   // state.wholeView stays on until another view or tab is picked
 function presetsFor(R) {
   if (R.kind === 'across') return [
     { key: 'wback', label: 'Back', dir: [-0.22, 0.08, -1], whole: true },
@@ -2038,7 +2177,7 @@ let camTween = null;
 function goPreset(key, instant) {
   const R = state.across ? ACROSS : curR(), list = presetsFor(R);
   const p = key === 'whole' || (state.across && !key) ? WHOLE_P : list.find(q => q.key === key) || list.find(q => q.def) || WHOLE_P;
-  state.preset = p.key;
+  state.preset = p.key; state.wholeView = !!p.whole;
   const { target, pos } = presetView(R, p, camera);
   document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.dataset.cam === p.key));
   if (instant) { camera.position.copy(pos); controls.target.copy(target); controls.update(); needsRender = true; return; }
@@ -2054,11 +2193,11 @@ function stepTween(now) {
   camera.position.copy(controls.target).add(off);
   if (k >= 1) camTween = null;
 }
-controls.addEventListener('start', () => { camTween = null; state.preset = null; document.querySelectorAll('[data-cam]').forEach(b => b.classList.remove('on')); });
+controls.addEventListener('start', () => { camTween = null; state.preset = null; document.querySelectorAll('[data-cam]').forEach(b => b.classList.toggle('on', b.id === 'camWhole' && state.wholeView && !state.across)); });
 
 // parts that block the view of the area being edited fade out (inner arm → torso & other arm; ribs → arm)
 function partOpacity(part, cam, target, regionKey) {
-  if (state.across || state.preset === 'whole') return 1;   // whole-body views show everything
+  if (state.across || state.wholeView) return 1;   // whole-body views show everything, even after orbiting
   const A = REG[regionKey];
   if (part === A.part) return 1;
   if (!state.context) return 0;
@@ -2356,9 +2495,18 @@ function buildPresetButtons() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let drag = null, hoverT = 0;
   const bodyMeshes = () => Object.values(REG).flatMap(R => [R.mesh, ...(R.fingerMeshes || [])]).filter(m => m.visible && m.material.opacity > 0.5);
   const castAt = (cx, cy) => { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(bodyMeshes(), false)[0]; };
-  const designAt = (hit) => {   // topmost visible design whose footprint covers that spot
+  const covers = (S, hit) => {   // does this design's ink land on the spot that was hit?
+    if (!S.visible || !S.projVP) return false;
+    const v = hit.point.clone().applyMatrix4(S.projVP); if (Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || v.z < -1 || v.z > 1) return false;
+    const d = S.dir.clone().normalize(), n = hit.face ? hit.face.normal : null;
+    if (n && n.dot(d) > -0.2) return false;                                  // skin facing away from the design
+    const a = S.anchor.clone().applyMatrix4(bodyGroup.matrixWorld), band = Math.max(S.widthCm, S.widthCm * S.aspect) * 0.6 + 3;
+    return Math.abs(hit.point.clone().sub(a).dot(d)) < band;                 // near the skin the design sits on, not straight through the body
+  };
+  const designAt = (hit) => {   // the selected design if it covers the spot, otherwise the topmost one that does
     if (!hit) return null;
-    for (let i = STENCILS.length - 1; i >= 0; i--) { const S = STENCILS[i]; if (!S.visible || !S.projVP) continue; const v = hit.point.clone().applyMatrix4(S.projVP); if (Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1 && v.z >= -1 && v.z <= 1) return S; }
+    if (selStencil && covers(selStencil, hit)) return selStencil;
+    for (let i = STENCILS.length - 1; i >= 0; i--) if (covers(STENCILS[i], hit)) return STENCILS[i];
     return null;
   };
   const screenOf = (S) => { const v = S.anchor.clone().applyMatrix4(bodyGroup.matrixWorld).project(camera), r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; };
@@ -2449,7 +2597,7 @@ async function exportSheet() {
   x.fillText('Patchwork tattoo: placement reference', S.PAD, Math.round(70 * k));
   x.font = font(400, 24); x.fillStyle = '#555';
   const B = state.body, shape = B.shape < 0.15 ? 'masculine' : B.shape > 0.85 ? 'feminine' : `${Math.round(B.shape * 100)}% feminine`;
-  x.fillText(`${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}  ·  body: ${shape}, ${Math.round(BODY.height)} cm tall, muscle ${Math.round(B.build * 100)}%, body fat ${Math.round(B.fat * 100)}%, upper arm ${BODY.armCirc.toFixed(1)} cm around  ·  sizes are real cm on that body; check against the client`, S.PAD, Math.round(112 * k));
+  x.fillText(`${new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}  ·  body: ${shape}, ${feetIn(BODY.height)} tall, muscle ${Math.round(B.build * 100)}%, body fat ${Math.round(B.fat * 100)}%, upper arm ${inch(BODY.armCirc)} in around  ·  sizes are real inches on that body; check against the client`, S.PAD, Math.round(112 * k));
   const oldPR = renderer.getPixelRatio(), oldSize = renderer.getSize(new THREE.Vector2());
   renderer.setPixelRatio(1); renderer.setSize(S.TW, S.TH, false);
   scene.background = new THREE.Color(paperBg);
@@ -2477,20 +2625,20 @@ async function exportSheet() {
     x.drawImage(mapC, mx, oy);
     x.strokeStyle = '#d8d4cd'; x.strokeRect(mx + 1, oy + 1, mapW - 2, S.TH - 2);
     x.fillStyle = '#1d1d1f'; x.font = font(700, 26); x.fillText('FLAT SKIN MAP', mx + Math.round(18 * k), oy + Math.round(40 * k));
-    const bar = 5 * PX_PER_CM * sc;
+    const bar = 2 * PX_PER_IN * sc;
     x.fillRect(mx + Math.round(18 * k), oy + S.TH - Math.round(34 * k), bar, Math.max(3, Math.round(8 * k)));
-    x.font = font(500, 20); x.fillText('5 cm', mx + Math.round(26 * k) + bar, oy + S.TH - Math.round(24 * k));
+    x.font = font(500, 20); x.fillText('2 in', mx + Math.round(26 * k) + bar, oy + S.TH - Math.round(24 * k));
     oy += S.TH + S.GAP;
     // legend
     const lays = regionLayers(R).filter(l => l.visible);
     x.font = font(400, 23);
-    if (!lays.length) { x.fillStyle = '#777'; x.fillText('(no designs)', S.PAD, oy + Math.round(20 * k)); }
+    if (!lays.length) { x.fillStyle = '#777'; x.fillText(R.stencilInk ? '(only designs placed across body parts here; listed at the bottom)' : '(no designs)', S.PAD, oy + Math.round(20 * k)); }
     [...lays].reverse().forEach((l, n) => {
       const y = oy + n * S.LEG, el = l.getElement(), t = Math.round(36 * k), ts = t / Math.max(el.width, el.height);
       x.fillStyle = '#fff'; x.fillRect(S.PAD, y, t + 4, t + 4); x.drawImage(el, S.PAD + 2 + (t - el.width * ts) / 2, y + 2 + (t - el.height * ts) / 2, el.width * ts, el.height * ts);
       x.fillStyle = '#1d1d1f';
       const zone = zoneAt(R, l.left, l.top);
-      x.fillText(`${l.L.name}  —  ${pxToCm(l.getScaledWidth()).toFixed(1)} × ${pxToCm(l.getScaledHeight()).toFixed(1)} cm  ·  rotated ${Math.round(((l.angle + 180) % 360 + 360) % 360 - 180)}°${l.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(l.opacity * 100)}%${zone ? '  ·  centre in ' + zone : ''}`, S.PAD + t + Math.round(16 * k), y + Math.round(28 * k));
+      x.fillText(`${l.L.name}  —  ${sizeIn(pxToCm(l.getScaledWidth()), pxToCm(l.getScaledHeight()))}  ·  rotated ${Math.round(((l.angle + 180) % 360 + 360) % 360 - 180)}°${l.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(l.opacity * 100)}%${zone ? '  ·  centre in ' + zone : ''}`, S.PAD + t + Math.round(16 * k), y + Math.round(28 * k));
     });
     oy += Math.round(legendH(R) * k) + S.PAD;
   }
@@ -2501,7 +2649,7 @@ async function exportSheet() {
       const y = oy + n * S.LEG, t = Math.round(36 * k), el = St.ink, ts = t / Math.max(el.width, el.height);
       x.fillStyle = '#fff'; x.fillRect(S.PAD, y, t + 4, t + 4); x.drawImage(el, S.PAD + 2 + (t - el.width * ts) / 2, y + 2 + (t - el.height * ts) / 2, el.width * ts, el.height * ts);
       x.fillStyle = '#1d1d1f';
-      x.fillText(`${St.name}  —  ${St.widthCm.toFixed(1)} × ${(St.widthCm * St.aspect).toFixed(1)} cm  ·  rotated ${Math.round(St.angle)}°${St.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(St.opacity * 100)}%  ·  centred on the ${REG[St.ref.region].label.toLowerCase()}`, S.PAD + t + Math.round(16 * k), y + Math.round(28 * k));
+      x.fillText(`${St.name}  —  ${sizeIn(St.widthCm, St.widthCm * St.aspect)}  ·  rotated ${Math.round(St.angle)}°${St.flipX ? ' · mirrored' : ''}  ·  ink ${Math.round(St.opacity * 100)}%  ·  centred on the ${REG[St.ref.region].label.toLowerCase()}`, S.PAD + t + Math.round(16 * k), y + Math.round(28 * k));
     });
   }
   scene.background = BG3D;
@@ -2637,13 +2785,13 @@ function applySettingsUI() {
 }
 function applyBodyUI() {
   document.querySelectorAll('[data-body]').forEach(inp => { if (document.activeElement !== inp) inp.value = Math.round((state.body[inp.dataset.body] ?? 0.5) * 100); });
-  $('armCirc').value = BODY.armCirc.toFixed(1); $('armAuto').classList.toggle('on', !(state.body.armCirc > 0));
-  $('bHeight').value = Math.round(BODY.height); $('heightAuto').classList.toggle('on', !(state.body.height > 0));
+  $('armCirc').value = inch(BODY.armCirc); $('armAuto').classList.toggle('on', !(state.body.armCirc > 0));
+  $('bHeight').value = Math.round(BODY.height / CM_PER_IN * 2) / 2; $('bHeightFt').textContent = 'in · ' + feetIn(BODY.height); $('heightAuto').classList.toggle('on', !(state.body.height > 0));
 }
 $('skinDetail').oninput = (e) => { state.skinDetail = e.target.value / 100; $('skinDetailV').textContent = e.target.value + '%'; refreshSkin(); scheduleSave(); };
 document.querySelectorAll('[data-body]').forEach(inp => inp.oninput = () => { state.body[inp.dataset.body] = inp.value / 100; scheduleRebuild(); });
-$('armCirc').onchange = (e) => { const v = parseFloat(e.target.value); state.body.armCirc = v > 0 ? clamp(v, 20, 50) : 0; rebuildBody(); scheduleSave(); };
-$('bHeight').onchange = (e) => { const v = parseFloat(e.target.value); state.body.height = v > 0 ? clamp(v, 140, 210) : 0; rebuildBody(); scheduleSave(); };
+$('armCirc').onchange = (e) => { const v = parseFloat(e.target.value); state.body.armCirc = v > 0 ? clamp(v * CM_PER_IN, 20, 50) : 0; rebuildBody(); scheduleSave(); };
+$('bHeight').onchange = (e) => { const v = parseFloat(e.target.value); state.body.height = v > 0 ? clamp(v * CM_PER_IN, 140, 210) : 0; rebuildBody(); scheduleSave(); };
 $('heightAuto').onclick = () => { state.body.height = 0; rebuildBody(); scheduleSave(); };
 $('bodyReset').onclick = () => { state.body = { ...BODY_DEFAULTS, shape: state.body.shape }; rebuildBody(); scheduleSave(); toast('Body reset'); };
 $('armAuto').onclick = () => { state.body.armCirc = 0; $('armAuto').classList.add('on'); rebuildBody(); scheduleSave(); };
@@ -2664,13 +2812,13 @@ function syncUI() {
   };
   if (across) {
     if (!STENCILS.length) ul.innerHTML = '<li class="empty" style="background:none;cursor:default">Nothing here yet. Add images, load the starter shapes, or use <b>Move to</b> on a design from another tab. These are placed straight onto the 3D body.</li>';
-    for (const St of [...STENCILS].reverse()) row(St.thumb, St.name, `${St.widthCm.toFixed(1)} × ${(St.widthCm * St.aspect).toFixed(1)} cm · on the 3D body`, St === S, St.visible,
+    for (const St of [...STENCILS].reverse()) row(St.thumb, St.name, `${sizeIn(St.widthCm, St.widthCm * St.aspect)} · on the 3D body`, St === S, St.visible,
       () => { selectStencil(St); }, () => { St.visible = !St.visible; stencilChanged(); syncUI(); }, () => deleteStencil(St));
     buildPresetButtons();
   } else {
     const ls = layers().slice().reverse();
     if (!ls.length) ul.innerHTML = `<li class="empty" style="background:none;cursor:default">No designs on the ${curR().label.toLowerCase()} yet. Add images or load the starter shapes.</li>`;
-    for (const l of ls) row(l.L.thumb, l.L.name, `${pxToCm(l.getScaledWidth()).toFixed(1)} × ${pxToCm(l.getScaledHeight()).toFixed(1)} cm · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`, l === act, l.visible,
+    for (const l of ls) row(l.L.thumb, l.L.name, `${sizeIn(pxToCm(l.getScaledWidth()), pxToCm(l.getScaledHeight()))} · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`, l === act, l.visible,
       () => { fcanvas.setActiveObject(l); fcanvas.requestRenderAll(); syncUI(); },
       () => { l.visible = !l.visible; if (!l.visible && l === active()) fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }, () => removeLayer(l));
   }
@@ -2689,8 +2837,8 @@ function syncUI() {
   $('pPaper').value = paper; $('pPaperV').textContent = paper;
   const ang = Math.round(((angle + 180) % 360 + 360) % 360 - 180);
   $('pAngle').value = ang; $('pAngleV').textContent = ang + '°';
-  if (document.activeElement !== $('pWidth')) $('pWidth').value = wcm.toFixed(1);
-  $('pHeight').textContent = '× ' + hcm.toFixed(1) + ' cm';
+  if (document.activeElement !== $('pWidth')) $('pWidth').value = inch(wcm);
+  $('pHeight').textContent = '× ' + inch(hcm) + ' in';
   $('pFlip').classList.toggle('on', !!(act ? act.flipX : S.flipX)); $('pFlipV').classList.toggle('on', !!(act ? act.flipY : S.flipY));
   if (act) {
     document.querySelectorAll('#pBlend button').forEach(b => b.classList.toggle('on', b.dataset.v === act.L.blend));
@@ -2712,7 +2860,7 @@ $('pPaper').oninput = (e) => {
   const a = active(); if (!a) return; a.L.paperCut = +e.target.value; paperT = setTimeout(() => { reprocess(a); syncUI(); scheduleSave(); }, 60);
 };
 $('pAngle').oninput = (e) => edit(a => a.rotate(+e.target.value), S => { S.angle = +e.target.value; });
-$('pWidth').onchange = (e) => edit(a => { const cm = parseFloat(e.target.value); if (cm > 0) a.scale(cm * PX_PER_CM / a.width); }, S => { const v = parseFloat(e.target.value); if (v > 0) S.widthCm = clamp(v, 1, 80); });
+$('pWidth').onchange = (e) => edit(a => { const w = parseFloat(e.target.value); if (w > 0) a.scale(w * PX_PER_IN / a.width); }, S => { const w = parseFloat(e.target.value); if (w > 0) S.widthCm = clamp(w * CM_PER_IN, 1, 80); });
 document.querySelectorAll('#pBlend button').forEach(b => b.onclick = () => withActive(a => { a.L.blend = b.dataset.v; a.globalCompositeOperation = b.dataset.v; }));
 $('pFlip').onclick = () => edit(a => a.set('flipX', !a.flipX), S => { S.flipX = !S.flipX; });
 $('pFlipV').onclick = () => edit(a => a.set('flipY', !a.flipY), S => { S.flipY = !S.flipY; });
@@ -2763,7 +2911,7 @@ function duplicate() {
 }
 fcanvas.on('selection:created', () => { if (selStencil) selectStencil(null); else syncUI(); }); fcanvas.on('selection:updated', syncUI); fcanvas.on('selection:cleared', syncUI);
 fcanvas.on('object:modified', () => { syncUI(); scheduleSave(); });
-fcanvas.on('object:scaling', () => { const a = active(); if (a) { $('pWidth').value = pxToCm(a.getScaledWidth()).toFixed(1); $('pHeight').textContent = '× ' + pxToCm(a.getScaledHeight()).toFixed(1) + ' cm'; } });
+fcanvas.on('object:scaling', () => { const a = active(); if (a) { $('pWidth').value = inch(pxToCm(a.getScaledWidth())); $('pHeight').textContent = '× ' + inch(pxToCm(a.getScaledHeight())) + ' in'; } });
 fcanvas.on('object:rotating', () => { const a = active(); if (a) { const ang = Math.round(((a.angle + 180) % 360 + 360) % 360 - 180); $('pAngle').value = ang; $('pAngleV').textContent = ang + '°'; } });
 
 $('btnAdd').onclick = $('btnAdd2').onclick = () => $('fileIn').click();
@@ -2821,7 +2969,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (!a) return;
-  const nudge = (e.shiftKey ? 10 : 1) * PX_PER_CM / 10;
+  const nudge = (e.shiftKey ? 8 : 1) * PX_PER_IN / 16;   // 1/16 in, Shift ½ in
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeLayer(a); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
   else if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey) withActive(o => o.set('flipX', !o.flipX));
