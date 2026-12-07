@@ -81,15 +81,36 @@
   #wrap3d{position:relative;flex:1;min-height:0;overflow:hidden}
   #wrap3d canvas{display:block;outline:none}
   .tip{position:absolute;left:10px;bottom:10px;color:var(--dim);font-size:11.5px;pointer-events:none;background:rgba(10,12,15,.55);padding:4px 8px;border-radius:6px}
-  #drop{position:absolute;inset:8px;border:2px dashed var(--accent);border-radius:12px;background:rgba(240,179,90,.08);display:none;align-items:center;justify-content:center;font-size:16px;color:var(--accent2);pointer-events:none;z-index:5}
+  #drop{position:absolute;inset:8px;border:2px dashed var(--accent);border-radius:12px;background:rgba(240,179,90,.08);display:none;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;font-size:16px;color:var(--accent2);pointer-events:none;z-index:5}
+  #drop span{background:rgba(15,17,20,.88);padding:12px 18px;border-radius:10px}
+  #drop small{display:block;margin-top:4px;font-size:13px;color:var(--muted)}
+  #layers li.empty{display:block;line-height:1.45}
   body.dragging #drop{display:flex}
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#20252d;border:1px solid var(--line2);padding:9px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:min(560px,92vw);text-align:center;background:#20252d;border:1px solid var(--line2);padding:9px 14px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
   #toast.show{opacity:1}
-  #help{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:40}
-  #help.show{display:flex}
-  #help .card{background:var(--panel);border:1px solid var(--line2);border-radius:12px;max-width:640px;padding:20px 24px;max-height:85vh;overflow:auto}
-  #help h3{margin:0 0 10px}
-  #help li{margin:5px 0;color:#cfd3d9}
+  #help,#guide{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:40}
+  #help.show,#guide.show{display:flex}
+  #help .card,#guide .card{background:var(--panel);border:1px solid var(--line2);border-radius:12px;max-width:640px;padding:20px 24px;max-height:85vh;overflow:auto}
+  #help h3,#guide h3{margin:0 0 10px}
+  #help li,#guide li{margin:5px 0;color:#cfd3d9}
+  #guide .card{max-width:540px}
+  #guide .lead{margin:0 0 12px;color:#cfd3d9}
+  #guide .ex{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #guide figure{margin:0;padding:10px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
+  #guide .pair{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--dim)}
+  #guide .pair small{display:block;font-size:10.5px;text-align:center;margin-top:3px}
+  #guide .t{width:64px;height:64px;border-radius:6px;display:flex;align-items:center;justify-content:center}
+  #guide .t svg{width:44px;height:44px}
+  #guide .skin{background:#c98f6b}
+  #guide .box{width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:#7d6f66}
+  #guide figcaption{margin-top:9px;font-size:12px;color:var(--muted);line-height:1.45}
+  #guide figcaption b{display:block;font-size:12.5px;margin-bottom:2px}
+  #guide .ok{color:#7fd18b} #guide .no{color:var(--danger)}
+  #guide ul{margin:12px 0 0;padding-left:18px;font-size:12.5px}
+  #guide .foot{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+  #guide .foot label{display:flex;align-items:center;gap:6px;color:var(--muted);flex:1;cursor:pointer;white-space:nowrap}
+  a[data-guide]{color:var(--accent2)}
+  .warn{margin:6px 0 4px;padding:7px 9px;border-left:3px solid var(--accent);background:#2a2418;border-radius:6px;font-size:12px;color:#e9d9bf;line-height:1.45}
   kbd{background:var(--panel2);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
   .seg{display:inline-flex;border:1px solid var(--line2);border-radius:7px;overflow:hidden}
   .seg button{border:0;border-radius:0;background:var(--panel2)}
@@ -171,7 +192,8 @@
       background:rgba(22,25,30,.94);border:1px solid var(--line2);border-radius:12px;padding:6px 6px 6px 12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
     .selbar .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
     .selbar button{padding:8px 10px}
-    #help .card{margin:12px;padding:16px 18px}
+    #help .card,#guide .card{margin:12px;padding:16px 18px}
+    #guide .t{width:54px;height:54px} #guide .box{width:44px;height:44px} #guide .t svg{width:36px;height:36px}
     #toast{bottom:calc(70px + env(safe-area-inset-bottom))}
   }
   @media (max-height: 520px) and (orientation: landscape) and (pointer: coarse) {
@@ -194,7 +216,7 @@
   <header>
     <h1><span class="lgl">Patchwork Layout Planner</span><span class="sml">Tattoo Planner</span> <small>Full body</small></h1>
     <div class="sp"></div>
-    <button id="btnAdd" class="primary" title="Add PNG/JPG tattoo references to the current body area (or drag them onto the page)">+ Add<span class="lgl"> images</span></button>
+    <button id="btnAdd" class="primary" title="Add PNG/JPG designs to the current body area, or drag them onto the page. Black ink on a plain white background works best.">+ Add<span class="lgl"> images</span></button>
     <input id="fileIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
     <div class="more" id="more">
       <button id="btnStarters" title="Add placeholder designs to the current body area">Starter shapes</button>
@@ -234,6 +256,7 @@
         <div class="row"><label>Name</label><input id="pName" type="text"></div>
         <div class="row"><label title="Opacity of the ink: 100% = packed black, lower previews lighter shading">Ink weight</label><input id="pOpacity" type="range" min="5" max="100"><span class="val" id="pOpacityV"></span></div>
         <div class="row"><label title="Luminance threshold: anything lighter than this is treated as paper and drops out completely. Ramps smoothly so edges don't halo.">Paper cutout</label><input id="pPaper" type="range" min="0" max="100"><span class="val" id="pPaperV"></span></div>
+        <div class="warn" id="pBgWarn" hidden>This image's background doesn't drop out, so it shows on the skin as a box. Raise <b>Paper cutout</b> to clear light grey or cream paper. For a photo or a dark background, use a version on plain white. <a href="#" data-guide>What works best?</a></div>
         <div class="row maponly"><label title="Multiply: white vanishes into the skin (recommended). Normal: white knocked out to transparency, ink covers layers below.">Blend</label>
           <div class="seg" id="pBlend"><button data-v="multiply">Multiply</button><button data-v="source-over">Normal</button></div></div>
         <div class="row"><label>Rotation</label><input id="pAngle" type="range" min="-180" max="180" step="1"><span class="val" id="pAngleV"></span></div>
@@ -279,7 +302,7 @@
       </div>
       <div class="sec">
         <h2>Tips</h2>
-        <div class="hint" style="margin:0">High-contrast art on a white background works best: under multiply, black ink stays fully opaque and white paper disappears into the skin. Raise <b>Paper cutout</b> if a grey/cream paper box shows.</div>
+        <div class="hint" style="margin:0">High-contrast art on a white background works best: under multiply, black ink stays fully opaque and white paper disappears into the skin. Raise <b>Paper cutout</b> if a grey/cream paper box shows. <a href="#" data-guide>What to upload</a></div>
       </div>
     </aside>
 
@@ -298,7 +321,7 @@
         <p>Open the 3D view, then drag a design to move it. Change its size, rotation and ink under Layers.</p>
         <p class="note">They can't wrap all the way round an arm or leg the way designs on the arm and leg tabs can.</p>
         <button class="primary" id="go3d">Open the 3D view</button></div>
-      <div id="wrap2d"><canvas id="fab"></canvas><div id="drop">Drop images to add them to this body area</div>
+      <div id="wrap2d"><canvas id="fab"></canvas><div id="drop"><span>Drop images to add them to this body area<small>Black ink on a plain white background works best</small></span></div>
         <div class="tip">Drag · corner = scale · top knob = rotate · wheel = zoom · drag empty space to pan</div>
         <div id="pip" title="Open the 3D view"></div>
         <div class="selbar" id="selbar"><span class="nm" id="selName"></span>
@@ -323,11 +346,28 @@
   <nav id="tabs"><button data-tab="map">Map</button><button data-tab="3d">3D</button><button data-tab="layers">Layers<span class="count" id="layerCount">0</span></button></nav>
 </div>
 <div id="toast"></div>
+<div id="guide" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><div class="card">
+  <h3 id="guideTitle">What to upload</h3>
+  <p class="lead">Upload each design as black ink on a plain white background. The planner treats white as bare skin, so only the ink shows on the body.</p>
+  <div class="ex">
+    <figure><div class="pair"><div><div class="t" style="background:#fff"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 53C11 39 7 24 17 17c7-5 13-1 15 4 2-5 8-9 15-4 10 7 6 22-15 36z" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M22 26c2-3 5-4 8-3" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg></div><small>your image</small></div>→<div><div class="t skin"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 53C11 39 7 24 17 17c7-5 13-1 15 4 2-5 8-9 15-4 10 7 6 22-15 36z" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M22 26c2-3 5-4 8-3" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg></div><small>on the skin</small></div></div>
+      <figcaption><b class="ok">✓ Works well</b>Line art or flash on white paper, a clean scan or phone photo of a drawing, or a transparent PNG.</figcaption></figure>
+    <figure><div class="pair"><div><div class="t" style="background:#7d6f66"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 53C11 39 7 24 17 17c7-5 13-1 15 4 2-5 8-9 15-4 10 7 6 22-15 36z" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M22 26c2-3 5-4 8-3" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg></div><small>your image</small></div>→<div><div class="t skin"><div class="box"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 53C11 39 7 24 17 17c7-5 13-1 15 4 2-5 8-9 15-4 10 7 6 22-15 36z" fill="none" stroke="#111" stroke-width="4" stroke-linejoin="round"/><path d="M22 26c2-3 5-4 8-3" fill="none" stroke="#111" stroke-width="3" stroke-linecap="round"/></svg></div></div><small>on the skin</small></div></div>
+      <figcaption><b class="no">✗ Shows as a box</b>A photo of a tattoo on skin, a grey, coloured or busy background, or white lines on black.</figcaption></figure>
+  </div>
+  <ul>
+    <li>Cream or light grey paper is cleaned up automatically. If a faint box still shows, raise <b>Paper cutout</b> on the layer.</li>
+    <li>Crop close to the design, one design per image, so the size in inches is the size of the design and not the paper around it.</li>
+    <li>Colour designs work too. Light colours preview faintly, the way light ink looks on skin.</li>
+  </ul>
+  <div class="foot"><label><input type="checkbox" id="guideOff"> Don't show this again</label>
+    <button class="ghost" id="guideCancel">Cancel</button><button class="primary" id="guidePick">Choose images</button></div>
+</div></div>
 <div id="help"><div class="card">
   <h3>How to use</h3>
   <ul>
     <li><b>Pick a body area</b> with the tabs under the header: Left arm, Right arm, Chest &amp; stomach, Back (down to and including the buttocks), Left leg or Right leg. Each area has its own flat skin map and its own layers. You can also click a body part in the 3D view.</li>
-    <li><b>Add your references</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. They go into the area you're looking at.</li>
+    <li><b>Add your designs</b> with <i>+ Add images</i> or by dropping PNG/JPG files anywhere. They go into the area you're looking at. Use designs on a plain white background (or transparent PNGs): the white drops out and only the ink lands on the skin. A photo of a tattoo on skin, or a grey, busy or dark background, comes along as a box. <a href="#" data-guide>What to upload</a></li>
     <li>Each <b>skin map</b> is that area's skin peeled off and laid flat at its real size. A 4 inch design on the inch grid is about 4 inches on the body. The 3D view shows how it wraps.</li>
     <li><b>Arm maps</b> run from the top of the shoulder to the knuckles: inner bicep, front, outer arm and deltoid, then tricep, with the forearm, wrist and back of the hand below. The left and right edges are the seam along the inner-back armpit crease and the palm side of the forearm; a design crossing the seam is clipped there. The five strips under the hand are the thumb and fingers, knuckle side up, so lettering placed across them reads along the knuckles.</li>
     <li><b>Leg maps</b> run from the hip to the toes: inner thigh, front, outer and back of the thigh, knee, shin and calf, then round the heel onto the top of the foot. The five strips under the foot are the toes, top side up. The shaded band at the top sits inside the hip and can't be seen.</li>
@@ -1715,7 +1755,18 @@ function processInk(src, paperCut, paper) {
     o[k] = 255 * (R - (1 - al)) / al; o[k + 1] = 255 * (G - (1 - al)) / al; o[k + 2] = 255 * (B - (1 - al)) / al; o[k + 3] = 255 * al;
   }
   octx.putImageData(od, 0, 0);
-  return { canvas: out, paper };
+  return { canvas: out, paper, bgShows: edgeInk(o, w, h) > 0.4 };
+}
+// share of the image's outer edge still inked after the paper drops out. A design on white leaves its edge
+// clear; a photo, grey or dark background leaves it covered and shows on the skin as a box
+function edgeInk(o, w, h) {
+  const b = Math.max(2, Math.round(Math.min(w, h) * 0.02)); let n = 0, hit = 0;
+  const at = (x, y) => { n++; if (o[(y * w + x) * 4 + 3] > 40) hit++; };
+  for (let y = 0; y < h; y += 2) {
+    if (y < b || y >= h - b) for (let x = 0; x < w; x += 2) at(x, y);
+    else for (let i = 0; i < b && i < w; i++) { at(i, y); at(w - 1 - i, y); }
+  }
+  return n ? hit / n : 0;
 }
 
 /* =====================================================================
@@ -1725,7 +1776,7 @@ let nextId = 1;
 function makeLayer(srcCanvas, opts = {}) {
   const R = REG[opts.region || state.region];
   const paperCut = opts.paperCut ?? 25;
-  const { canvas, paper } = processInk(srcCanvas, paperCut, opts.paper);
+  const { canvas, paper, bgShows } = processInk(srcCanvas, paperCut, opts.paper);
   const img = new fabric.Image(canvas, {
     originX: 'center', originY: 'center', objectCaching: false,
     left: opts.left ?? R.drop.x, top: opts.top ?? R.drop.y, angle: opts.angle ?? 0,
@@ -1735,7 +1786,7 @@ function makeLayer(srcCanvas, opts = {}) {
   img.setControlsVisibility({ ml: false, mr: false, mt: false, mb: false });
   if (opts.scale) img.scale(opts.scale);
   else { const wantW = (opts.widthCm ?? 10) * PX_PER_CM, wantH = opts.heightCm ? opts.heightCm * PX_PER_CM : Infinity; img.scale(Math.min(wantW / canvas.width, wantH / canvas.height)); }
-  img.L = { id: nextId++, name: opts.name || 'Layer', src: srcCanvas, srcURL: opts.srcURL || null, paperCut, paper, blend: opts.blend || 'multiply', thumb: null };
+  img.L = { id: nextId++, name: opts.name || 'Layer', src: srcCanvas, srcURL: opts.srcURL || null, paperCut, paper, blend: opts.blend || 'multiply', thumb: null, bgShows };
   makeThumb(img);
   if (R.key === state.region) fcanvas.add(img); else R.objects.push(img);
   R.texDirty = true;
@@ -1751,7 +1802,7 @@ const layers = () => regionLayers(curR());
 const active = () => { const o = fcanvas.getActiveObject(); return o && o.L ? o : null; };
 function srcURLOf(img) { if (!img.L.srcURL) img.L.srcURL = img.L.src.toDataURL('image/png'); return img.L.srcURL; }
 function reprocess(img) {
-  const { canvas } = processInk(img.L.src, img.L.paperCut, img.L.paper);
+  const { canvas, bgShows } = processInk(img.L.src, img.L.paperCut, img.L.paper); img.L.bgShows = bgShows;
   const w = img.getScaledWidth(); img.setElement(canvas); img.scale(w / canvas.width);
   makeThumb(img); fcanvas.requestRenderAll();
 }
@@ -1760,18 +1811,23 @@ async function addFiles(files, at) {
   if (state.across) return addSpanningFiles(files);
   const list = [...files].filter(f => /^image\//.test(f.type));
   if (!list.length) { toast('Only PNG, JPG, WebP or GIF images can be added.'); return; }
-  let n = 0, last = null; const R = curR();
+  let n = 0, last = null; const R = curR(), boxed = [];
   for (const f of list) {
     try {
       const src = await fileToCanvas(f);
       const p = at ? { left: at.x + n * 40, top: at.y + n * 40 } : { left: R.drop.x + n * 40, top: R.drop.y + n * 40 };
       last = makeLayer(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: R.kind === 'arm' ? 9 : R.kind === 'leg' ? 12 : 14, ...p });
-      n++;
+      n++; if (last.L.bgShows) boxed.push(last.L.name);
     } catch (err) { console.error(err); toast(`Couldn't read ${f.name}`); }
   }
   if (last) { fcanvas.setActiveObject(last); fcanvas.requestRenderAll(); if (MOBILE_MQ.matches) setTab('map'); }
   syncUI(); scheduleSave();
-  if (n) toast(`Added ${n} layer${n > 1 ? 's' : ''} to ${R.label}`);
+  if (n) toast(`Added ${n} layer${n > 1 ? 's' : ''} to ${R.label}.` + bgWarning(boxed, n), boxed.length ? 7000 : 2400);
+}
+function bgWarning(boxed, n) {
+  if (!boxed.length) return '';
+  const who = n === 1 ? 'It doesn\'t' : boxed.length === 1 ? `“${boxed[0]}” doesn't` : `${boxed.length} of them don't`;
+  return ` ${who} look like ${boxed.length > 1 ? 'they\'re' : 'it\'s'} on a white background, so the background shows on the skin. Raise Paper cutout, or use a version on white.`;
 }
 
 /* =====================================================================
@@ -2345,7 +2401,7 @@ function mapTo3D(R, x, y) {
   return null;
 }
 function processStencil(S) {
-  const { canvas, paper } = processInk(S.src, S.paperCut, S.paper); S.paper = paper; S.ink = canvas; S.aspect = canvas.height / canvas.width;
+  const { canvas, paper, bgShows } = processInk(S.src, S.paperCut, S.paper); S.paper = paper; S.bgShows = bgShows; S.ink = canvas; S.aspect = canvas.height / canvas.width;
   if (!S.tex) { S.tex = new THREE.CanvasTexture(canvas); S.tex.colorSpace = THREE.NoColorSpace; S.tex.anisotropy = 4; }
   else { S.tex.image = canvas; S.tex.needsUpdate = true; }
   const t = 76 / Math.max(canvas.width, canvas.height), tc = mkCanvas(Math.max(1, Math.round(canvas.width * t)), Math.max(1, Math.round(canvas.height * t))), x = tc.getContext('2d');
@@ -2426,10 +2482,10 @@ async function addSpanningFiles(files) {
   const list = [...files].filter(f => /^image\//.test(f.type));
   if (!list.length) { toast('Only PNG, JPG, WebP or GIF images can be added.'); return; }
   const hit = viewHit(); if (!hit) { toast('Turn the 3D view toward the body first'); return; }
-  let last = null;
-  for (const f of list) { const h = hitToRef(hit), src = await fileToCanvas(f); last = makeStencil(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: 12, ref: h.ref, anchor: h.anchor, dir: viewDir() }); }
+  let last = null; const boxed = [];
+  for (const f of list) { const h = hitToRef(hit), src = await fileToCanvas(f); last = makeStencil(src, { name: f.name.replace(/\.[^.]+$/, ''), widthCm: 12, ref: h.ref, anchor: h.anchor, dir: viewDir() }); if (last.bgShows) boxed.push(last.name); }
   if (MOBILE_MQ.matches) setTab('3d');
-  selectStencil(last); scheduleSave(); toast(`Added to the 3D body. Drag it to move it.`);
+  selectStencil(last); scheduleSave(); toast(`Added to the 3D body. Drag it to move it.` + bgWarning(boxed, list.length), boxed.length ? 7000 : 2400);
 }
 function layerToSpanning() {   // map design → Across body parts, keeping its spot, size and rotation
   const a = active(), R = curR(); if (!a) return;
@@ -2763,7 +2819,7 @@ function scheduleRebuild() { clearTimeout(rebuildT); rebuildT = setTimeout(() =>
 /* =====================================================================
    UI wiring
    ===================================================================== */
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+function toast(msg, ms = 2400) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms); }
 function buildSwatches() {
   const box = $('swatches'); box.innerHTML = '';
   for (const c of SKINS) { const d = document.createElement('div'); d.className = 'sw' + (c === state.skin ? ' sel' : ''); d.style.background = c; d.title = c; d.onclick = () => setSkin(c); box.appendChild(d); }
@@ -2811,14 +2867,14 @@ function syncUI() {
     ul.appendChild(li);
   };
   if (across) {
-    if (!STENCILS.length) ul.innerHTML = '<li class="empty" style="background:none;cursor:default">Nothing here yet. Add images, load the starter shapes, or use <b>Move to</b> on a design from another tab. These are placed straight onto the 3D body.</li>';
-    for (const St of [...STENCILS].reverse()) row(St.thumb, St.name, `${sizeIn(St.widthCm, St.widthCm * St.aspect)} · on the 3D body`, St === S, St.visible,
+    if (!STENCILS.length) ul.innerHTML = '<li class="empty" style="background:none;cursor:default">Nothing here yet. Add images, load the starter shapes, or use <b>Move to</b> on a design from another tab. These are placed straight onto the 3D body. Designs on a plain white background work best. <a href="#" data-guide>What to upload</a></li>';
+    for (const St of [...STENCILS].reverse()) row(St.thumb, St.name, `${sizeIn(St.widthCm, St.widthCm * St.aspect)} · ${St.bgShows ? '⚠ box shows' : 'on the 3D body'}`, St === S, St.visible,
       () => { selectStencil(St); }, () => { St.visible = !St.visible; stencilChanged(); syncUI(); }, () => deleteStencil(St));
     buildPresetButtons();
   } else {
     const ls = layers().slice().reverse();
-    if (!ls.length) ul.innerHTML = `<li class="empty" style="background:none;cursor:default">No designs on the ${curR().label.toLowerCase()} yet. Add images or load the starter shapes.</li>`;
-    for (const l of ls) row(l.L.thumb, l.L.name, `${sizeIn(pxToCm(l.getScaledWidth()), pxToCm(l.getScaledHeight()))} · ${l.L.blend === 'multiply' ? 'multiply' : 'normal'}`, l === act, l.visible,
+    if (!ls.length) ul.innerHTML = `<li class="empty" style="background:none;cursor:default">No designs on the ${curR().label.toLowerCase()} yet. Add images or load the starter shapes. Designs on a plain white background work best. <a href="#" data-guide>What to upload</a></li>`;
+    for (const l of ls) row(l.L.thumb, l.L.name, `${sizeIn(pxToCm(l.getScaledWidth()), pxToCm(l.getScaledHeight()))} · ${l.L.bgShows ? '⚠ box shows' : l.L.blend === 'multiply' ? 'multiply' : 'normal'}`, l === act, l.visible,
       () => { fcanvas.setActiveObject(l); fcanvas.requestRenderAll(); syncUI(); },
       () => { l.visible = !l.visible; if (!l.visible && l === active()) fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); }, () => removeLayer(l));
   }
@@ -2835,6 +2891,7 @@ function syncUI() {
   if (document.activeElement !== $('pName')) $('pName').value = name;
   $('pOpacity').value = Math.round(op * 100); $('pOpacityV').textContent = Math.round(op * 100) + '%';
   $('pPaper').value = paper; $('pPaperV').textContent = paper;
+  $('pBgWarn').hidden = !(act ? act.L.bgShows : S.bgShows);
   const ang = Math.round(((angle + 180) % 360 + 360) % 360 - 180);
   $('pAngle').value = ang; $('pAngleV').textContent = ang + '°';
   if (document.activeElement !== $('pWidth')) $('pWidth').value = inch(wcm);
@@ -2886,16 +2943,16 @@ $('replIn').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   if (state.across) {
     const S = selStencil; if (!S) return;
-    try { S.src = await fileToCanvas(f); S.srcURL = null; S.paper = null; S.name = f.name.replace(/\.[^.]+$/, ''); processStencil(S); stencilChanged(); syncUI(); toast('Image replaced'); } catch (err) { console.error(err); toast("Couldn't read that image"); }
+    try { S.src = await fileToCanvas(f); S.srcURL = null; S.paper = null; S.name = f.name.replace(/\.[^.]+$/, ''); processStencil(S); stencilChanged(); syncUI(); toast('Image replaced.' + bgWarning(S.bgShows ? [S.name] : [], 1), S.bgShows ? 7000 : 2400); } catch (err) { console.error(err); toast("Couldn't read that image"); }
     return;
   }
   const a = active(); if (!a) return;
   try {
     const src = await fileToCanvas(f), keepW = a.getScaledWidth(), keepH = a.getScaledHeight();
     a.L.src = src; a.L.srcURL = null; a.L.name = f.name.replace(/\.[^.]+$/, '');
-    const { canvas, paper } = processInk(src, a.L.paperCut); a.L.paper = paper;
+    const { canvas, paper, bgShows } = processInk(src, a.L.paperCut); a.L.paper = paper; a.L.bgShows = bgShows;
     a.setElement(canvas); a.scale(Math.min(keepW / canvas.width, keepH / canvas.height));
-    makeThumb(a); a.setCoords(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); toast('Image replaced');
+    makeThumb(a); a.setCoords(); fcanvas.requestRenderAll(); syncUI(); scheduleSave(); toast('Image replaced.' + bgWarning(bgShows ? [a.L.name] : [], 1), bgShows ? 7000 : 2400);
   } catch (err) { console.error(err); toast("Couldn't read that image"); }
 };
 function duplicate() {
@@ -2914,7 +2971,17 @@ fcanvas.on('object:modified', () => { syncUI(); scheduleSave(); });
 fcanvas.on('object:scaling', () => { const a = active(); if (a) { $('pWidth').value = inch(pxToCm(a.getScaledWidth())); $('pHeight').textContent = '× ' + inch(pxToCm(a.getScaledHeight())) + ' in'; } });
 fcanvas.on('object:rotating', () => { const a = active(); if (a) { const ang = Math.round(((a.angle + 180) % 360 + 360) % 360 - 180); $('pAngle').value = ang; $('pAngleV').textContent = ang + '°'; } });
 
-$('btnAdd').onclick = $('btnAdd2').onclick = () => $('fileIn').click();
+// "What to upload" card: shown before the file picker until the user turns it off
+const GUIDE_OFF = 'tattoo-planner.uploadGuideOff';
+const guideOff = () => { try { return localStorage.getItem(GUIDE_OFF) === '1'; } catch { return false; } };
+function openGuide() { $('help').classList.remove('show'); $('guideOff').checked = guideOff(); $('guide').classList.add('show'); $('guidePick').focus(); }
+function closeGuide() { try { localStorage.setItem(GUIDE_OFF, $('guideOff').checked ? '1' : '0'); } catch {} $('guide').classList.remove('show'); }
+$('btnAdd').onclick = $('btnAdd2').onclick = () => { if (guideOff()) $('fileIn').click(); else openGuide(); };
+$('guidePick').onclick = () => { closeGuide(); $('fileIn').click(); };
+$('guideCancel').onclick = closeGuide;
+$('guide').onclick = (e) => { if (e.target.id === 'guide') closeGuide(); };
+$('guide').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGuide(); });
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('[data-guide]'); if (a) { e.preventDefault(); e.stopPropagation(); openGuide(); } }, true);
 $('fileIn').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
 $('btnStarters').onclick = () => (state.across ? addSpanStarters() : addStarters());
 $('btnClear').onclick = () => {
@@ -2961,7 +3028,7 @@ window.addEventListener('keydown', (e) => {
   const a = active();
   if (e.key === '0' && !e.metaKey && !e.ctrlKey) { goPreset('whole'); return; }
   if (e.key >= '1' && e.key <= '7' && !e.metaKey && !e.ctrlKey) { const p = presetsFor(state.across ? ACROSS : curR())[+e.key - 1]; if (p) goPreset(p.key); return; }
-  if (e.key === 'Escape') { $('help').classList.remove('show'); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); if (selStencil) selectStencil(null); syncUI(); return; }
+  if (e.key === 'Escape') { $('help').classList.remove('show'); if ($('guide').classList.contains('show')) closeGuide(); fcanvas.discardActiveObject(); fcanvas.requestRenderAll(); if (selStencil) selectStencil(null); syncUI(); return; }
   if (state.across && selStencil) {
     if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteStencil(selStencil); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); duplicate(); }
